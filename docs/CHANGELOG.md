@@ -1,0 +1,2 @@
+# Histórico
+M0 aprovado localmente no Windows. Pytest, Vitest, Playwright com API real, Ruff, mypy, ESLint e build passaram. Corrigidas incompatibilidade do navegador de teste e pasta de tipos inicialmente vazia. CI configurada, ainda sem execução remota.

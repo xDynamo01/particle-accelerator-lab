@@ -1,0 +1,1 @@
+Execute uv run pytest, uv run ruff check, uv run mypy services, npm run lint, npm test e npm run build. Instale Chromium com npx playwright install chromium e rode npm run e2e. Use portas 5179 e 8019 livres. Documente alterações de modelo com domínio, equações, referência, unidades, tolerância e evidência de teste.

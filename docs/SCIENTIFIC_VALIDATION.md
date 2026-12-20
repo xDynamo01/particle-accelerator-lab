@@ -1,0 +1,2 @@
+# Plano inicial
+Comparar movimento livre e aceleração constante com soluções exatas (erro relativo 1e-10), raio e frequência com erro relativo < 0,001 para |qBdt/m| ≤ 0,05. Em hélice conservar velocidade paralela e energia a 1e-10. Ao dividir dt por dois esperar redução do erro global próxima de quatro. Testar rejeição dimensional e superposição de campos com fontes independentes antes de habilitar bobinas.

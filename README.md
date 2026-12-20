@@ -1,0 +1,2 @@
+# A.R.K. Research Studio
+Na raiz, use Node 24, Python 3.11 e uv. Execute `uv sync --locked --python 3.11`, `npm ci` e `npm run dev`. Abra http://127.0.0.1:5179 e encerre com Ctrl+C. Após instalação o laboratório funciona localmente. Veja docs/DEVELOPMENT_PLAN.md e docs/TESTING.md.

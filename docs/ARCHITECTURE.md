@@ -1,0 +1,2 @@
+# Monorepo
+apps/frontend edita documentos JSON em SI. Registro de tipos em packages define geometria, portas locais e restrições. Instâncias guardam identificador, tipo, posição em m e rotação XYZ em radianos. Renderização deriva desses dados e nunca integra forças. Vite encaminha /api ao FastAPI de loopback. Pydantic valida as entradas e o núcleo Python recebe vetores NumPy sem depender de HTTP. SQLite para documentos, HDF5 para séries grandes quando necessárias. Separar trabalhos longos em processos antes de ampliar o limite de passos.

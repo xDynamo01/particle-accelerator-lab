@@ -1,0 +1,2 @@
+# Modelos
+M0 não possui solver. Para M4, campos externos independentes da geometria, SI, dinâmica clássica. Referência de implementação para rotação de Boris em https://www.particleincell.com/2011/vxb-rotation/ .
