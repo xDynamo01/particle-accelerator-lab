@@ -1,3 +1,51 @@
 import {createRoot} from 'react-dom/client'
+import {useState,useEffect,type PointerEvent} from 'react'
+import * as Tabs from '@radix-ui/react-tabs'
+import {Orbit,Search,Grid3X3,Focus,Box,Layers,SlidersHorizontal,Mouse,Activity,Cylinder,CircleDot,Magnet,ScanLine,Radio} from 'lucide-react'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-600.css'
+import './style.css'
 import {Status} from './Status'
-createRoot(document.getElementById('root')!).render(<main>A.R.K. Research Studio <Status/></main>)
+import {lazy,Suspense} from 'react'
+const Scene=lazy(()=>import('./Scene').then(m=>({default:m.Scene})))
+import {catalog,useScene,type Kind} from './model'
+const icons={tube:Cylinder,chamber:Box,coil:Magnet,loop:CircleDot,source:Radio,detector:ScanLine}
+const kinds=Object.keys(catalog) as Kind[]
+function App(){
+const {parts,selected,select}=useScene()
+const active=parts.find(p=>p.id===selected)
+const [query,search]=useState('')
+const [reset,home]=useState(0)
+const [layout,resize]=useState(()=>JSON.parse(localStorage.getItem('ark.layout')||'null')??{left:245,right:278,bottom:190,grid:true})
+useEffect(()=>localStorage.setItem('ark.layout',JSON.stringify(layout)),[layout])
+function drag(axis:string,e:PointerEvent){
+e.currentTarget.setPointerCapture(e.pointerId)
+const node=e.currentTarget as HTMLElement
+node.onpointermove=m=>{if(!node.hasPointerCapture(m.pointerId))return
+const value=axis==='left'?m.clientX:axis==='right'?innerWidth-m.clientX:innerHeight-m.clientY-26
+resize({...layout,[axis]:Math.max(axis==='bottom'?105:205,Math.min(value,axis==='bottom'?innerHeight*.45:innerWidth*.32))})}
+}
+return <main style={{gridTemplateColumns:'min('+layout.left+'px,29vw) 5px 1fr 5px min('+layout.right+'px,30vw)',gridTemplateRows:'58px 1fr 5px min('+layout.bottom+'px,42vh) 27px'}}>
+<header><Orbit size={29} color="#41d6e6"/><strong>A.R.K.</strong><span>Research Studio</span><i/>Linha de feixe <div className="grow"/><Status/></header>
+<aside><h2><Layers/>Biblioteca</h2>
+<label className="search"><Search/><input placeholder="Buscar componente" value={query} onChange={e=>search(e.target.value)}/></label>
+{Array.from(new Set(kinds.map(k=>catalog[k].group))).map(group=>{
+const list=kinds.filter(k=>catalog[k].group===group&&catalog[k].name.toLowerCase().includes(query.toLowerCase()))
+return list.length>0&&<section key={group}><h3>{group}</h3>{list.map(k=>{const Icon=icons[k],item=catalog[k];return <div className="item" key={k}><Icon color={item.color}/><div>{item.name}<small>{item.length} m</small></div></div>})}</section>})}
+</aside>
+<div className="handle" onPointerDown={e=>drag('left',e)}/>
+<article><nav><Box/>Perspectiva<div className="grow"/><button title="Grade" aria-pressed={layout.grid} onClick={()=>resize({...layout,grid:!layout.grid})}><Grid3X3/></button><button title="Restaurar câmera" onClick={()=>home(reset+1)}><Focus/></button></nav>
+<div className="view"><Suspense fallback={<section>Carregando cena…</section>}><Scene grid={layout.grid} reset={reset}/></Suspense><small className="hint"><Mouse/>Orbitar · Arraste direito para mover · Roda para zoom</small></div></article>
+<div className="handle" onPointerDown={e=>drag('right',e)}/>
+<aside><h2><SlidersHorizontal/>Propriedades</h2>
+{active?<section><h1>{catalog[active.kind].name}</h1><small>{catalog[active.kind].group}</small>
+<h3>Posição · m</h3><p>{active.p.join(' / ')}</p><h3>Rotação · rad</h3><p>{active.a.join(' / ')}</p>
+<h3>Dimensões</h3><p>Comprimento <b>{catalog[active.kind].length} m</b></p><p>Raio <b>{catalog[active.kind].r} m</b></p>
+<h3>Modelo físico</h3><p>Apenas geometria</p></section>:<section>Selecione uma peça na cena.</section>}</aside>
+<div className="handle horizontal" onPointerDown={e=>drag('bottom',e)}/>
+<Tabs.Root defaultValue="scene"><Tabs.List><Tabs.Trigger value="scene"><Layers/>Cena ({parts.length})</Tabs.Trigger><Tabs.Trigger value="data"><Activity/>Telemetria</Tabs.Trigger></Tabs.List>
+<Tabs.Content value="scene">{parts.map((p,i)=><button className="row" key={p.id} aria-pressed={p.id===selected} onClick={()=>select(p.id)}><span>{String(i+1).padStart(2,'0')}</span>{catalog[p.kind].name}<span>{catalog[p.kind].group}</span>{p.p.join(' / ')} m</button>)}</Tabs.Content>
+<Tabs.Content value="data"><section>Sem simulação. A cena contém apenas geometria.</section></Tabs.Content></Tabs.Root>
+<footer>Montagem 3D <i/>{parts.length} componentes<div className="grow"/>SI · m, rad {layout.grid&&' | Grade 0,25 m'}</footer>
+</main>}
+createRoot(document.getElementById('root')!).render(<App/>)

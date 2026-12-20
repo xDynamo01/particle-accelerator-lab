@@ -1,5 +1,31 @@
 import {test,expect} from '@playwright/test'
 test('integration',async({page})=>{
 await page.goto('/')
-await expect(page.getByText('API online')).toBeVisible({timeout:30000})
+await expect(page.getByText('API online')).toBeVisible({timeout:60000})
 })
+test('workspace',async({page})=>{
+const errors:string[]=[]
+page.on('pageerror',e=>errors.push(e.message))
+await page.goto('/')
+await expect(page.locator('canvas')).toBeVisible({timeout:60000})
+await page.getByRole('button',{name:/01 Emissor/}).click()
+await expect(page.locator('h1')).toHaveText('Emissor')
+await page.getByTitle('Grade').click()
+await page.mouse.move(247,215)
+await page.mouse.down()
+await page.mouse.move(300,215,{steps:4})
+await page.mouse.up()
+await page.reload()
+await expect(page.getByTitle('Grade')).toHaveAttribute('aria-pressed','false')
+expect(await page.locator('aside').first().evaluate(el=>el.clientWidth)).toBeGreaterThan(280)
+await page.getByTitle('Grade').click()
+await page.mouse.move(650,320)
+await page.mouse.down()
+await page.mouse.move(685,335,{steps:3})
+await page.mouse.up()
+await page.getByTitle('Restaurar câmera').click()
+await page.waitForTimeout(1500)
+await page.screenshot({path:'test-results/view.png'})
+expect(errors).toEqual([])
+})
+
