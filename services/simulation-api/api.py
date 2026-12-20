@@ -1,11 +1,13 @@
 from typing import Annotated, Literal
 
+import archive
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
 from magnetics import Windings
 from pydantic import BaseModel, ConfigDict, Field
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="0.1.0")
+app = FastAPI(title="A.R.K.", version="0.7.0")
 
 
 class Health(BaseModel):
@@ -75,6 +77,7 @@ def measure(data: Survey) -> dict:
 
 
 class Run(Assembly):
+    experiment: str | None = Field(default=None, max_length=250000)
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
     mass: float = Field(ge=1e-35, le=1)
     charge: float = Field(ge=-1e-10, le=1e-10)
@@ -89,6 +92,51 @@ class Run(Assembly):
 @app.post("/api/v1/run")
 def run(data: Run) -> dict:
     try:
-        return solve(**data.model_dump(exclude={"coils"}), windings=data.windings())
+        inputs = data.model_dump(exclude={"experiment"})
+        result = solve(
+            **data.model_dump(exclude={"coils", "experiment"}), windings=data.windings()
+        )
+        if data.experiment is not None:
+            result["id"] = archive.save(inputs, data.experiment, result, app.version)
+        return result
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/runs")
+def history() -> list:
+    return archive.recent()
+
+
+@app.get("/api/v1/runs/{key}")
+def get_run(key: str) -> dict:
+    try:
+        return archive.read(key)
+    except KeyError as exc:
+        raise HTTPException(404, "Execução inexistente") from exc
+
+
+@app.post("/api/v1/runs/{key}/convergence")
+def converge(key: str) -> dict:
+    try:
+        return archive.convergence(key)
+    except KeyError as exc:
+        raise HTTPException(404, "Execução inexistente") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/v1/runs/{key}/export/{fmt}")
+def download(
+    key: str, fmt: Literal["csv", "h5", "md"], other: str | None = None
+) -> Response:
+    records = {key: get_run(key)}
+    if other:
+        records[other] = get_run(other)
+    mime = {"csv": "text/csv", "h5": "application/x-hdf5", "md": "text/markdown"}
+    name = "ark-" + records[key]["id"][:10] + "." + fmt
+    return Response(
+        archive.export(records, fmt),
+        media_type=mime[fmt],
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

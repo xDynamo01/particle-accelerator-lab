@@ -16,3 +16,5 @@ Veja docs/BENCHMARKS.md, docs/KNOWN_LIMITATIONS.md e docs/CHANGELOG.md. A especi
 - Para uma trajetória só com bobinas, zere o B uniforme na aba da partícula antes de simular. Em caso de aviso de resolução temporal, reduza Δt. Ver docs/MAGNETICS.md e docs/FIELD_BENCHMARKS.md.
 
 Na aba Experimentos, selecione um dos cinco modelos e clique em Carregar modelo. A montagem e as condições iniciais são substituídas. Ajuste os valores na aba Partícula e telemetria e clique em Simular.
+
+Em Análise, selecione A e outra execução B para comparar gráficos em tempo físico. Testar convergência repete A com metade e um quarto do passo. Restaurar A recupera montagem, entradas e trajetória. CSV, HDF5 e Relatório incluem as execuções selecionadas. O histórico pessoal fica em experiments/runs.sqlite3 e a lista exibe as 100 execuções mais recentes.

@@ -13,3 +13,6 @@ M4 adiciona reference com max_position_error_m, max_velocity_error_m_s e initial
 POST /api/v1/field recebe probe [x,y,z] em m e coils, lista de até 24 fontes. Cada fonte contém kind (loop ou coil), p (m), a (Euler XYZ em radianos) e current (A). A resposta inclui model, probe_T, magnitude_T, min_T, max_T, masked e samples [x,y,z,Bx,By,Bz] em SI. A grade XY tem 19 × 11 pontos centrados na sonda com espaçamento de 0,2 m. A sonda não inclui campos externos.
 
 POST /api/v1/run aceita a mesma lista coils opcional. Com fontes ativas retorna boris-filaments/1 e reference nulo. Sem correntes preserva boris-classical/1. Arquivos anteriores continuam válidos sem current. Valores incompatíveis de catálogo ou solver são rejeitados.
+
+## M7 · histórico
+A interface envia experiment como texto JSON com POST /api/v1/run para registrar a execução e receber id. Sem esse campo o cálculo é efêmero. GET /api/v1/runs lista as 100 mais recentes. GET /api/v1/runs/{id} abre uma execução. POST /api/v1/runs/{id}/convergence calcula e armazena o refinamento. GET /api/v1/runs/{id}/export/{csv|h5|md} aceita ?other={id} para incluir B. CSV usa SI e uma coluna de identificação. HDF5 ark-runs/1 tem um grupo por id com samples float64, atributo columns e metadata JSON contendo montagem, parâmetros, versões e diagnósticos. A série de B usa seus próprios tempos, sem extrapolar o fim.

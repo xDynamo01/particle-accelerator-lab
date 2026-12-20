@@ -107,6 +107,58 @@ button:disabled {
 [role="tab"] {
   white-space: nowrap;
 }
+.analysis {
+  font-size: 12px;
+  padding: 10px 15px;
+}
+.filters,
+.analysis button,
+.analysis a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filters label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.filters select {
+  max-width: 176px;
+  padding: 4px;
+}
+.analysis a,
+.analysis button {
+  color: var(--cyan);
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.analysis a:hover {
+  background: #193044;
+}
+.plots {
+  display: grid;
+  grid-template-columns: minmax(310px, 2fr) 1fr 1fr;
+  gap: 16px;
+  margin-top: 8px;
+}
+.plots small {
+  line-height: 1.45;
+}
+.diagnostics strong {
+  color: var(--cyan);
+}
+.diagnostics > div + div strong {
+  color: #ffbd60;
+}
+.diagnostics > div + div {
+  margin-top: 7px;
+}
 :root {
   font:
     13px "IBM Plex Mono",

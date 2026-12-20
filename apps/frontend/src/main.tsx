@@ -27,6 +27,7 @@ import { Playback, Experiment, Material, loadCatalog } from "./Lab";
 import { Current, FieldPanel } from "./Fields";
 import { Status } from "./Status";
 import { lazy, Suspense } from "react";
+const Analysis = lazy(() => import("./Analysis"));
 const Scene = lazy(() => import("./Scene").then((m) => ({ default: m.Scene })));
 import { Tools, Edit, add } from "./Editor";
 import { catalog, useScene, serialize, type Kind } from "./model";
@@ -224,7 +225,14 @@ function App() {
         className="handle horizontal"
         onPointerDown={(e) => drag("bottom", e)}
       />
-      <Tabs.Root value={tab} onValueChange={changeTab}>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(t) => {
+          changeTab(t);
+          if (t === "analysis" && layout.bottom < 255)
+            resize({ ...layout, bottom: 255 });
+        }}
+      >
         <Tabs.List>
           <Tabs.Trigger value="scene">
             <Layers />
@@ -242,7 +250,16 @@ function App() {
             <BookOpen />
             Experimentos
           </Tabs.Trigger>
+          <Tabs.Trigger value="analysis">
+            <Activity />
+            Análise
+          </Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="analysis">
+          <Suspense fallback="Abrindo histórico…">
+            <Analysis restore={() => changeTab("data")} />
+          </Suspense>
+        </Tabs.Content>
         <Tabs.Content value="presets">
           <Presets
             open={() => {

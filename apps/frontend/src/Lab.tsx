@@ -23,7 +23,8 @@ type Data = {
   materials: Record<string, number | null>;
   source: string;
 };
-type Result = {
+export type Result = {
+  id: string;
   reference: {
     max_position_error_m: number;
     max_velocity_error_m_s: number;
@@ -315,7 +316,7 @@ export function Material({ part }: { part: Part }) {
     </>
   );
 }
-async function run() {
+export async function run() {
   const id = generation;
   const coils = sources(useScene.getState().parts);
   if (coils.length > 24) {
@@ -328,6 +329,7 @@ async function run() {
     return;
   }
   const particle = data?.species[c.species] ?? c;
+  const experiment = saveExperiment(useScene.getState().parts);
   set({ busy: true, playing: false, error: "", result: undefined });
   try {
     const { position, velocity, electric, magnetic, dt, steps } = c;
@@ -342,6 +344,7 @@ async function run() {
         dt,
         steps,
         coils,
+        experiment,
         mass: particle.mass,
         charge: particle.charge,
       }),
