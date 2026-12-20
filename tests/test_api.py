@@ -1,7 +1,7 @@
 import asyncio
 
-from httpx import ASGITransport, AsyncClient
 from api import app
+from httpx import ASGITransport, AsyncClient
 
 
 def request(method, path, **kwargs):

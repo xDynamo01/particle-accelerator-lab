@@ -1,43 +1,207 @@
-import {create} from 'zustand'
-export const catalog={
-tube:{name:'Tubo de vácuo',group:'Estruturas',length:1.4,r:.32,color:'#83bdd4'},
-chamber:{name:'Câmara cilíndrica',group:'Estruturas',length:1.1,r:.53,color:'#94acbf'},
-coil:{name:'Solenoide',group:'Magnéticos',length:1.45,r:.55,color:'#ee955c'},
-loop:{name:'Espira circular',group:'Magnéticos',length:.16,r:.64,color:'#efad73'},
-source:{name:'Emissor',group:'Partículas',length:.62,r:.39,color:'#5ba5ea'},
-detector:{name:'Detector',group:'Diagnóstico',length:.38,r:.46,color:'#4dd4bb'}
+import { create } from "zustand";
+export const catalog = {
+  tube: {
+    name: "Tubo de vácuo",
+    group: "Estruturas",
+    length: 1.4,
+    r: 0.32,
+    color: "#83bdd4",
+  },
+  chamber: {
+    name: "Câmara cilíndrica",
+    group: "Estruturas",
+    length: 1.1,
+    r: 0.53,
+    color: "#94acbf",
+  },
+  coil: {
+    name: "Solenoide",
+    group: "Magnéticos",
+    length: 1.45,
+    r: 0.55,
+    color: "#ee955c",
+  },
+  loop: {
+    name: "Espira circular",
+    group: "Magnéticos",
+    length: 0.16,
+    r: 0.64,
+    color: "#efad73",
+  },
+  source: {
+    name: "Emissor",
+    group: "Partículas",
+    length: 0.62,
+    r: 0.39,
+    color: "#5ba5ea",
+  },
+  detector: {
+    name: "Detector",
+    group: "Diagnóstico",
+    length: 0.38,
+    r: 0.46,
+    color: "#4dd4bb",
+  },
+};
+export type Kind = keyof typeof catalog;
+export type Vec = [number, number, number];
+export type Part = {
+  id: string;
+  kind: Kind;
+  p: Vec;
+  a: Vec;
+  hidden: boolean;
+  material?: string;
+  density?: number;
+};
+export const make = (kind: Kind, x: number): Part => ({
+  kind,
+  id: crypto.randomUUID(),
+  p: [x, 0, 0],
+  a: [0, 0, 0],
+  hidden: false,
+});
+export const initial = [
+  make("source", -2.435),
+  make("tube", -1.425),
+  make("coil", 0),
+  make("tube", 1.425),
+  make("detector", 2.315),
+];
+import { Euler, Vector3 } from "three";
+export function parse(raw: string) {
+  const doc = JSON.parse(raw);
+  const valid = (v: number[]) =>
+    Array.isArray(v) &&
+    v.length === 3 &&
+    v.every((x) => Number.isFinite(x) && Math.abs(x) <= 10000);
+  if (
+    doc.schema !== 1 ||
+    !Array.isArray(doc.parts) ||
+    doc.parts.length > 100 ||
+    !doc.parts.every(
+      (p: Part) =>
+        p &&
+        typeof p.kind === "string" &&
+        Object.hasOwn(catalog, p.kind) &&
+        typeof p.id === "string" &&
+        p.id.length > 0 &&
+        p.id.length <= 80 &&
+        typeof p.hidden === "boolean" &&
+        (p.material === undefined ||
+          (typeof p.material === "string" &&
+            p.material.length < 60 &&
+            !Object.hasOwn(Object.prototype, p.material))) &&
+        (p.density === undefined ||
+          (p.material === "custom" &&
+            Number.isFinite(p.density) &&
+            p.density > 0)) &&
+        valid(p.a) &&
+        valid(p.p),
+    ) ||
+    new Set(doc.parts.map((p: Part) => p.id)).size !== doc.parts.length
+  )
+    throw Error("Montagem inválida");
+  return doc.parts as Part[];
 }
-export type Kind=keyof typeof catalog
-export type Vec=[number,number,number]
-export type Part={id:string,kind:Kind,p:Vec,a:Vec,hidden:boolean}
-export const make=(kind:Kind,x:number):Part=>({kind,id:crypto.randomUUID(),p:[x,0,0],a:[0,0,0],hidden:false})
-export const initial=[make('source',-2.435),make('tube',-1.425),make('coil',0),make('tube',1.425),make('detector',2.315)]
-import {Euler,Vector3} from 'three'
-export function parse(raw:string){
-const doc=JSON.parse(raw)
-const valid=(v:number[])=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000)
-if(doc.schema!==1||!Array.isArray(doc.parts)||doc.parts.length>100||!doc.parts.every((p:Part)=>p&&typeof p.kind==='string'&&Object.hasOwn(catalog,p.kind)&&typeof p.id==='string'&&p.id.length>0&&typeof p.hidden==='boolean'&&valid(p.a)&&valid(p.p))||new Set(doc.parts.map((p:Part)=>p.id)).size!==doc.parts.length)throw Error('Montagem inválida')
-return doc.parts as Part[]
+export const serialize = (parts: Part[]) =>
+  JSON.stringify({ schema: 1, parts }, null, 2);
+const axis = (part: Part) =>
+  new Vector3(1, 0, 0).applyEuler(new Euler(...part.a));
+function port(part: Part, side: number) {
+  return new Vector3(...part.p).addScaledVector(
+    axis(part),
+    (side * catalog[part.kind].length) / 2,
+  );
 }
-export const serialize=(parts:Part[])=>JSON.stringify({schema:1,parts},null,2)
-const axis=(part:Part)=>new Vector3(1,0,0).applyEuler(new Euler(...part.a))
-function port(part:Part,side:number){return new Vector3(...part.p).addScaledVector(axis(part),side*catalog[part.kind].length/2)}
-export const inlet=(p:Part)=>!['source','loop'].includes(p.kind)
-export const outlet=(p:Part)=>!['detector','loop'].includes(p.kind)
-export function linked(a:Part,b:Part){
-return a.id!==b.id&&outlet(a)&&inlet(b)&&axis(a).dot(axis(b))>1-1e-10&&port(a,1).distanceTo(port(b,-1))<1e-7
+export const inlet = (p: Part) => !["source", "loop"].includes(p.kind);
+export const outlet = (p: Part) => !["detector", "loop"].includes(p.kind);
+export function linked(a: Part, b: Part) {
+  return (
+    a.id !== b.id &&
+    outlet(a) &&
+    inlet(b) &&
+    axis(a).dot(axis(b)) > 1 - 1e-10 &&
+    port(a, 1).distanceTo(port(b, -1)) < 1e-7
+  );
 }
-export function attach(a:Part,b:Part,parts:Part[]){
-if(!outlet(a)||!inlet(b)||a.id===b.id||parts.some(p=>p.id!==b.id&&linked(a,p)))throw Error('Porta incompatível ou ocupada')
-const next={...b,a:[...a.a] as Vec,p:port(a,1).addScaledVector(axis(a),catalog[b.kind].length/2).toArray()}
-if(parts.some(p=>p.id!==a.id&&p.id!==b.id&&(linked(p,next)||linked(next,p)&&parts.some(q=>q.id!==b.id&&linked(q,p)))))throw Error('Conexão ambígua')
-return next
+export function attach(a: Part, b: Part, parts: Part[]) {
+  if (
+    !outlet(a) ||
+    !inlet(b) ||
+    a.id === b.id ||
+    parts.some((p) => p.id !== b.id && linked(a, p))
+  )
+    throw Error("Porta incompatível ou ocupada");
+  const next = {
+    ...b,
+    a: [...a.a] as Vec,
+    p: port(a, 1)
+      .addScaledVector(axis(a), catalog[b.kind].length / 2)
+      .toArray(),
+  };
+  if (
+    parts.some(
+      (p) =>
+        p.id !== a.id &&
+        p.id !== b.id &&
+        (linked(p, next) ||
+          (linked(next, p) &&
+            parts.some((q) => q.id !== b.id && linked(q, p)))),
+    )
+  )
+    throw Error("Conexão ambígua");
+  return next;
 }
-type Store={parts:Part[],selected:string,select:(id:string)=>void,past:Part[][],future:Part[][],commit:(parts:Part[],selected?:string)=>void,undo:()=>void,redo:()=>void}
-function restore(){try{return parse(localStorage.getItem('ark.draft')||'')}catch{return initial}}
-const parts=restore()
-export const useScene=create<Store>((set)=>({parts,selected:parts[2]?.id??parts[0]?.id??'',select:selected=>set({selected}),past:[],future:[],
-commit:(parts,selected)=>set(s=>({parts,selected:selected??s.selected,past:[...s.past.slice(-49),s.parts],future:[]})),
-undo:()=>set(s=>s.past.length?{parts:s.past.at(-1)!,past:s.past.slice(0,-1),future:[s.parts,...s.future]}:s),
-redo:()=>set(s=>s.future.length?{parts:s.future[0],future:s.future.slice(1),past:[...s.past,s.parts]}:s)
-}))
+type Store = {
+  parts: Part[];
+  selected: string;
+  select: (id: string) => void;
+  past: Part[][];
+  future: Part[][];
+  commit: (parts: Part[], selected?: string) => void;
+  undo: () => void;
+  redo: () => void;
+};
+function restore() {
+  try {
+    return parse(localStorage.getItem("ark.draft") || "");
+  } catch {
+    return initial;
+  }
+}
+const parts = restore();
+export const useScene = create<Store>((set) => ({
+  parts,
+  selected: parts[2]?.id ?? parts[0]?.id ?? "",
+  select: (selected) => set({ selected }),
+  past: [],
+  future: [],
+  commit: (parts, selected) =>
+    set((s) => ({
+      parts,
+      selected: selected ?? s.selected,
+      past: [...s.past.slice(-49), s.parts],
+      future: [],
+    })),
+  undo: () =>
+    set((s) =>
+      s.past.length
+        ? {
+            parts: s.past.at(-1)!,
+            past: s.past.slice(0, -1),
+            future: [s.parts, ...s.future],
+          }
+        : s,
+    ),
+  redo: () =>
+    set((s) =>
+      s.future.length
+        ? {
+            parts: s.future[0],
+            future: s.future.slice(1),
+            past: [...s.past, s.parts],
+          }
+        : s,
+    ),
+}));

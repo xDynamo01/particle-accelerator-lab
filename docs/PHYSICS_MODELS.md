@@ -1,2 +1,6 @@
-# Modelos
-M0 não possui solver. Para M4, campos externos independentes da geometria, SI, dinâmica clássica. Referência de implementação para rotação de Boris em https://www.particleincell.com/2011/vxb-rotation/ .
+# Boris clássico v1
+Uma partícula pontual, sem retroação, em E e B constantes e uniformes externos. Em SI, dx/dt = v e m dv/dt = q(E + v × B). Não existe acoplamento com objetos desenhados. O movimento é exibido como sobreposição através das superfícies. O tamanho do marcador e o tempo de reprodução são ilustrativos.
+
+Para h = q Δt/(2m), t = h B e s = 2t/(1+t·t), aplicar u = v + hE, u' = u + u × t e v₁ = u + u' × s + hE. Atualizar x₁ = x + Δt (v + v₁)/2. Esta forma simétrica mantém posição e velocidade sincronizadas para campos uniformes. Ver [rotação de Boris](https://www.particleincell.com/2011/vxb-rotation/).
+
+K = mv²/2. Resíduo máximo em joules é max |Kᵢ − K₀ − q E·(xᵢ − x₀)|. Não mede erro de fase. Para B isolado, raio = m v⊥/|qB| e frequência angular = |qB|/m. Comparar com BENCHMARKS.md. O código rejeita velocidades ≥ 0,01 c e |qBΔt/m| > 0,05. O segundo limite reduz erro angular por passo mas não garante precisão em tempos longos. Sem relatividade, fronteiras, colisões ou forças coletivas.

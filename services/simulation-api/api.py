@@ -1,5 +1,8 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from science import catalog, density, solve
 
 app = FastAPI(title="A.R.K.", version="0.1.0")
 
@@ -13,3 +16,42 @@ class Health(BaseModel):
 @app.get("/api/v1/health")
 def health() -> Health:
     return Health()
+
+
+@app.get("/api/v1/catalog")
+def library() -> dict:
+    return catalog()
+
+
+class Density(BaseModel):
+    value: float = Field(gt=0, le=1e12)
+    unit: Literal["kg/m^3", "g/cm^3"]
+
+
+@app.post("/api/v1/density")
+def convert(data: Density) -> float:
+    return density(data.value, data.unit)
+
+
+Number = Annotated[float, Field(ge=-1e12, le=1e12)]
+Vec = Annotated[list[Number], Field(min_length=3, max_length=3)]
+
+
+class Run(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    mass: float = Field(ge=1e-35, le=1)
+    charge: float = Field(ge=-1e-10, le=1e-10)
+    position: Vec
+    velocity: Vec
+    electric: Vec
+    magnetic: Vec
+    dt: float = Field(ge=1e-20, le=1)
+    steps: int = Field(ge=1, le=3000)
+
+
+@app.post("/api/v1/run")
+def run(data: Run) -> dict:
+    try:
+        return solve(**data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

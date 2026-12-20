@@ -1,48 +1,286 @@
 @import "tailwindcss";
-:root{font:13px 'IBM Plex Mono',monospace;background:#090f18;color:#dce9f5;color-scheme:dark;--line:#26394e;--cyan:#41d6e6;--dim:#91a9bf}
-main{display:grid;height:100dvh;min-width:850px;min-height:560px;background:#101b2a}
-header,footer,.horizontal,main>[data-orientation]{grid-column:1/-1}
-header,footer,nav,h2,.item,button,.hint,.search,[role=tablist],p{display:flex;align-items:center;gap:10px}
-header,footer,nav,h2,[role=tablist]{padding:0 16px;border-bottom:1px solid var(--line);background:#121f30}
-header strong{font-size:20px;letter-spacing:1px}
-header span,small,footer,.row span{color:var(--dim)}
-i{height:50%;width:1px;background:var(--line);margin:0 9px}
-footer{font-size:11px;border-top:1px solid var(--line)}
-aside,main>[data-orientation]{overflow:auto;scrollbar-width:thin;scrollbar-color:#34506b transparent}
-article,.view,main>*{min-width:0;min-height:0}
-article{display:flex;flex-direction:column}
-.view{position:relative;flex:1;background:radial-gradient(ellipse at 52% 40%,#1c334b,#0a1320 78%)}
-.hint{position:absolute;bottom:14px;left:16px;pointer-events:none;font-size:11px}
-nav,h2{height:43px;flex:none}
-h2{font-weight:600}
-h1{font-size:17px;margin-top:14px}
-svg{width:17px;height:17px;flex-shrink:0}
-header>svg{width:29px;height:29px}
-h2 svg,nav>svg{color:var(--cyan)}
-section{padding:5px 16px}
-h3{font-size:11px;color:var(--dim);letter-spacing:1.1px;text-transform:uppercase;margin:17px 0 8px}
-p{justify-content:space-between;line-height:2}
-small{display:block;font-size:11px}
-.search{margin:14px 14px 0;background:#0b1420;padding:9px;color:var(--dim);border:1px solid var(--line)}
-input{width:100%;min-width:0}
-.item{padding:7px 0;width:100%;justify-content:start;text-align:left}
-.actions{gap:4px;margin:6px 0}
-.actions button,.num,select{border:1px solid var(--line);background:#0c1624;padding:6px}
-.actions button:hover{border-color:var(--cyan)}
-.actions button:disabled{opacity:.36;cursor:default}
-.actions .save{background:var(--cyan);color:#051826;font-weight:600;padding:6px 12px}
-.num{color:var(--dim);flex:1;min-width:0;font-size:11px}
-.num input{color:white;font-size:12px;display:block}
-select{max-width:90%}
-@media(max-width:1010px){header>span:first-of-type{display:none}}
-.item svg{height:37px;width:37px;padding:8px;background:#18293c;border:1px solid var(--line)}
-button{cursor:pointer;padding:7px;justify-content:center}
-button:hover,.item:hover{background:#20364b}
-button[aria-pressed=true],button[data-state=active]{background:#163748;color:var(--cyan)}
-.handle{background:#0d1622;border-inline:1px solid var(--line);cursor:col-resize;touch-action:none}
-.horizontal{cursor:row-resize;border:1px solid var(--line)}
-.handle:hover,.handle:active{background:var(--cyan)}
-[role=tablist]{position:sticky;top:0;padding:0;gap:0}
-[role=tab]{padding:9px 18px}
-[role=tab][data-state=active]{box-shadow:inset 0 -2px var(--cyan)}
-.row{display:grid;grid-template-columns:45px 24% 24% 1fr;text-align:left;width:100%;padding:4px 18px;border-bottom:1px solid #1a2a3d;font-size:12px}
+.lab {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(120px, 1fr));
+  gap: 16px;
+  font-size: 12px;
+}
+.lab label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.lab input,
+.lab select,
+form input {
+  padding: 3px 6px;
+  background: #091525;
+  border: 1px solid #273a4d;
+  margin: 1px 0;
+  min-width: 0;
+}
+.lab .run {
+  width: 100%;
+  background: var(--cyan);
+  color: #091525;
+  font-weight: 600;
+  margin-top: 3px;
+}
+[role="alert"] {
+  color: #fba459;
+}
+:root {
+  font:
+    13px "IBM Plex Mono",
+    monospace;
+  background: #090f18;
+  color: #dce9f5;
+  color-scheme: dark;
+  --line: #26394e;
+  --cyan: #41d6e6;
+  --dim: #91a9bf;
+}
+main {
+  display: grid;
+  height: 100dvh;
+  min-width: 850px;
+  min-height: 560px;
+  background: #101b2a;
+}
+header,
+footer,
+.horizontal,
+main > [data-orientation] {
+  grid-column: 1/-1;
+}
+header,
+footer,
+nav,
+h2,
+.item,
+button,
+.hint,
+.search,
+[role="tablist"],
+p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+footer,
+nav,
+h2,
+[role="tablist"] {
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: #121f30;
+}
+header strong {
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+header span,
+small,
+footer,
+.row span {
+  color: var(--dim);
+}
+i {
+  height: 50%;
+  width: 1px;
+  background: var(--line);
+  margin: 0 9px;
+}
+footer {
+  font-size: 11px;
+  border-top: 1px solid var(--line);
+}
+aside,
+main > [data-orientation] {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #34506b transparent;
+}
+article,
+.view,
+main > * {
+  min-width: 0;
+  min-height: 0;
+}
+article {
+  display: flex;
+  flex-direction: column;
+}
+.view {
+  position: relative;
+  flex: 1;
+  background: radial-gradient(ellipse at 52% 40%, #1c334b, #0a1320 78%);
+}
+.hint {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  pointer-events: none;
+  font-size: 11px;
+}
+nav,
+h2 {
+  height: 43px;
+  flex: none;
+}
+h2 {
+  font-weight: 600;
+}
+h1 {
+  font-size: 17px;
+  margin-top: 14px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+header > svg {
+  width: 29px;
+  height: 29px;
+}
+h2 svg,
+nav > svg {
+  color: var(--cyan);
+}
+section {
+  padding: 5px 16px;
+}
+h3 {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  margin: 17px 0 8px;
+}
+p {
+  justify-content: space-between;
+  line-height: 2;
+}
+small {
+  display: block;
+  font-size: 11px;
+}
+.search {
+  margin: 14px 14px 0;
+  background: #0b1420;
+  padding: 9px;
+  color: var(--dim);
+  border: 1px solid var(--line);
+}
+input {
+  width: 100%;
+  min-width: 0;
+}
+.item {
+  padding: 7px 0;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+}
+.actions {
+  gap: 4px;
+  margin: 6px 0;
+}
+.actions button,
+.num,
+select {
+  border: 1px solid var(--line);
+  background: #0c1624;
+  padding: 6px;
+}
+.actions button:hover {
+  border-color: var(--cyan);
+}
+.actions button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.actions .save {
+  background: var(--cyan);
+  color: #051826;
+  font-weight: 600;
+  padding: 6px 12px;
+}
+.num {
+  color: var(--dim);
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+.num input {
+  color: white;
+  font-size: 12px;
+  display: block;
+}
+select {
+  max-width: 90%;
+}
+@media (max-width: 1010px) {
+  header > span:first-of-type {
+    display: none;
+  }
+}
+.item svg {
+  height: 37px;
+  width: 37px;
+  padding: 8px;
+  background: #18293c;
+  border: 1px solid var(--line);
+}
+button {
+  cursor: pointer;
+  padding: 7px;
+  justify-content: center;
+}
+button:hover,
+.item:hover {
+  background: #20364b;
+}
+button[aria-pressed="true"],
+button[data-state="active"] {
+  background: #163748;
+  color: var(--cyan);
+}
+.handle {
+  background: #0d1622;
+  border-inline: 1px solid var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+.horizontal {
+  cursor: row-resize;
+  border: 1px solid var(--line);
+}
+.handle:hover,
+.handle:active {
+  background: var(--cyan);
+}
+[role="tablist"] {
+  position: sticky;
+  top: 0;
+  padding: 0;
+  gap: 0;
+}
+[role="tab"] {
+  padding: 9px 18px;
+}
+[role="tab"][data-state="active"] {
+  box-shadow: inset 0 -2px var(--cyan);
+}
+.row {
+  display: grid;
+  grid-template-columns: 45px 24% 24% 1fr;
+  text-align: left;
+  width: 100%;
+  padding: 4px 18px;
+  border-bottom: 1px solid #1a2a3d;
+  font-size: 12px;
+}

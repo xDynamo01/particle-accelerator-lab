@@ -1,2 +1,4 @@
-# Proveniência
-Nenhuma propriedade de engenharia habilitada em M0. Exigir versão, fonte, unidade e domínio térmico por propriedade. Não inferir propriedades do acabamento do objeto.
+# Catálogos v1
+A tabela 1 do [NIST](https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html) fornece as densidades nominais de oito elementos em g/cm³. Pint converte para kg/m³. Não extrapolar para outras temperaturas, ligas ou estruturas porosas. Para as demais famílias a densidade é nula no JSON (desconhecida). Atribuições manuais são hipotéticas por peça.
+
+As massas do elétron, próton, nêutron, dêuteron, tríton e partícula alfa são de [scipy.constants](https://docs.scipy.org/doc/scipy/reference/constants.html), CODATA 2022, versão fixada em uv.lock. Cargas em múltiplos de e. Não inferir estabilidade ou colisões. O modo hipotético aceita massa e carga sem associar propriedades nucleares.

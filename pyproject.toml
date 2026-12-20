@@ -4,7 +4,13 @@ version="0.1.0"
 requires-python=">=3.11,<3.13"
 dependencies=["fastapi","uvicorn","numpy","scipy","pint","h5py","sqlalchemy","pydantic>=2"]
 [dependency-groups]
-dev=["pytest","httpx","ruff","mypy"]
+dev=[
+    "pytest",
+    "httpx",
+    "ruff",
+    "mypy",
+    "scipy-stubs>=1.17.1.5",
+]
 [tool.pytest.ini_options]
 pythonpath=["services/simulation-api","packages"]
 testpaths=["tests"]
