@@ -14,3 +14,5 @@ Veja docs/BENCHMARKS.md, docs/KNOWN_LIMITATIONS.md e docs/CHANGELOG.md. A especi
 - Em Campo magnético, escolha Nova cena Helmholtz. A ação substitui as peças, pode ser desfeita e mantém os parâmetros da partícula. A sonda inicia na origem. O centro deve indicar cerca de 1,52145 µT. O marcador âmbar indica a sonda e o plano XY passa por ela. Edite XYZ e clique em Medir campo.
 - Selecione uma das espiras e altere Corrente para −1 A. Confirme com Enter. Meça novamente para observar cancelamento no centro. Ocultar peças não desliga correntes. Alterações de fontes descartam mapas e trajetórias anteriores.
 - Para uma trajetória só com bobinas, zere o B uniforme na aba da partícula antes de simular. Em caso de aviso de resolução temporal, reduza Δt. Ver docs/MAGNETICS.md e docs/FIELD_BENCHMARKS.md.
+
+Na aba Experimentos, selecione um dos cinco modelos e clique em Carregar modelo. A montagem e as condições iniciais são substituídas. Ajuste os valores na aba Partícula e telemetria e clique em Simular.

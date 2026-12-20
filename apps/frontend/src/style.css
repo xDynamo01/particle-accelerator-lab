@@ -73,6 +73,40 @@ form input {
 .survey p {
   line-height: 1.6;
 }
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 24px;
+  padding: 16px;
+  line-height: 1.55;
+}
+.presets select {
+  display: block;
+  margin: 4px 0;
+  width: 100%;
+}
+.presets small {
+  margin-top: 6px;
+}
+.primary {
+  background: var(--cyan);
+  color: #071724;
+  font-weight: 600;
+}
+button.primary:hover {
+  background: #8feaf5;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[role="tablist"] {
+  z-index: 3;
+  overflow: auto;
+}
+[role="tab"] {
+  white-space: nowrap;
+}
 :root {
   font:
     13px "IBM Plex Mono",

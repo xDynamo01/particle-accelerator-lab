@@ -1,0 +1,125 @@
+[
+  {
+    "name": "Aceleração linear",
+    "about": "Um campo elétrico uniforme acelera um elétron ao longo de X. O tubo é uma referência geométrica.",
+    "check": "Compare x(t) com x₀ + v₀t + qEₓt²/(2m). A energia deve aumentar.",
+    "config": {
+      "position": [-1.4, 0, 0],
+      "velocity": [100000, 0, 0],
+      "electric": [-0.65, 0, 0],
+      "magnetic": [0, 0, 0],
+      "steps": 600,
+      "dt": 1e-8
+    },
+    "parts": [
+      {
+        "kind": "source",
+        "x": -1.71
+      },
+      {
+        "kind": "tube",
+        "x": -0.7
+      },
+      {
+        "kind": "tube",
+        "x": 0.7
+      },
+      {
+        "kind": "detector",
+        "x": 1.59
+      }
+    ]
+  },
+  {
+    "name": "Órbita circular",
+    "about": "O elétron entra perpendicularmente a B, que aponta ao longo de Z.",
+    "check": "Confira o raio m|v|/|qB| e a energia constante. O centro está deslocado no eixo Y.",
+    "config": {
+      "position": [0, -0.46, 0],
+      "velocity": [650000, 0, 0],
+      "electric": [0, 0, 0],
+      "magnetic": [0, 0, 0.000008],
+      "steps": 600,
+      "dt": 1e-8
+    },
+    "parts": []
+  },
+  {
+    "name": "Trajetória helicoidal",
+    "about": "A componente da velocidade paralela a B produz avanço em X.",
+    "check": "Verifique vₓ constante e o erro máximo de posição frente à solução exata.",
+    "config": {
+      "position": [-1.5, 0.28, 0],
+      "velocity": [500000, 0, 500000],
+      "electric": [0, 0, 0],
+      "magnetic": [0.00001, 0, 0],
+      "steps": 600,
+      "dt": 1e-8
+    },
+    "parts": [
+      {
+        "kind": "source",
+        "x": -1.81
+      },
+      {
+        "kind": "detector",
+        "x": 1.69
+      }
+    ]
+  },
+  {
+    "name": "Três espiras",
+    "about": "Três correntes coaxiais produzem um campo não uniforme. Selecione uma espira para editar sua corrente.",
+    "check": "Meça o campo na origem e compare com a soma dos campos axiais. Sem E, a energia deve permanecer constante.",
+    "config": {
+      "position": [-0.9, 0.04, 0],
+      "velocity": [300000, 0, 90000],
+      "electric": [0, 0, 0],
+      "magnetic": [0, 0, 0],
+      "steps": 600,
+      "dt": 1e-8
+    },
+    "parts": [
+      {
+        "kind": "loop",
+        "x": -0.65,
+        "current": 3
+      },
+      {
+        "kind": "loop",
+        "x": 0,
+        "current": 4
+      },
+      {
+        "kind": "loop",
+        "x": 0.65,
+        "current": 3
+      }
+    ]
+  },
+  {
+    "name": "Espelho magnético",
+    "about": "Duas espiras reforçam o campo nos extremos. Observe a inversão de vₓ de uma partícula. Isso não comprova confinamento de plasma.",
+    "check": "Na configuração inicial, vₓ passa de positivo a negativo. Verifique o resíduo de energia e repita com passo menor.",
+    "config": {
+      "position": [0, 0, 0],
+      "velocity": [120000, 150000, 0],
+      "electric": [0, 0, 0],
+      "magnetic": [0, 0, 0],
+      "steps": 720,
+      "dt": 2.4e-8
+    },
+    "parts": [
+      {
+        "kind": "loop",
+        "x": -0.8,
+        "current": 10
+      },
+      {
+        "kind": "loop",
+        "x": 0.8,
+        "current": 10
+      }
+    ]
+  }
+]

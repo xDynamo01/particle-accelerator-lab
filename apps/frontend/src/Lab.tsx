@@ -34,6 +34,7 @@ type Result = {
   model: string;
 };
 type Config = {
+  name?: string;
   species: string;
   label?: string;
   mass: number;
@@ -89,6 +90,7 @@ const keys = ["position", "velocity", "electric", "magnetic"] as const;
 function valid(c: Config) {
   return (
     c &&
+    (c.name === undefined || labelOK(c.name)) &&
     typeof c.species === "string" &&
     [
       "custom",

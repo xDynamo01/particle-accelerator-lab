@@ -1,3 +1,6 @@
+import { Presets } from "./Presets";
+import { useLab } from "./Lab";
+import { BookOpen } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, type PointerEvent } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -37,6 +40,8 @@ const icons = {
 };
 const kinds = Object.keys(catalog) as Kind[];
 function App() {
+  const [tab, changeTab] = useState("scene");
+  const name = useLab((s) => s.config.name);
   const { parts, selected, select } = useScene();
   useEffect(() => localStorage.setItem("ark.draft", serialize(parts)), [parts]);
   useEffect(loadCatalog, []);
@@ -97,7 +102,7 @@ function App() {
         <strong>A.R.K.</strong>
         <span>Research Studio</span>
         <i />
-        Linha de feixe <div className="grow" />
+        {name ?? "Bancada"} <div className="grow" />
         <Tools />
         <Status />
       </header>
@@ -219,7 +224,7 @@ function App() {
         className="handle horizontal"
         onPointerDown={(e) => drag("bottom", e)}
       />
-      <Tabs.Root defaultValue="scene">
+      <Tabs.Root value={tab} onValueChange={changeTab}>
         <Tabs.List>
           <Tabs.Trigger value="scene">
             <Layers />
@@ -233,7 +238,19 @@ function App() {
             <Magnet />
             Campo magnético
           </Tabs.Trigger>
+          <Tabs.Trigger value="presets">
+            <BookOpen />
+            Experimentos
+          </Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="presets">
+          <Presets
+            open={() => {
+              home(reset + 1);
+              changeTab("data");
+            }}
+          />
+        </Tabs.Content>
         <Tabs.Content value="fields">
           <FieldPanel />
         </Tabs.Content>
