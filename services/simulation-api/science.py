@@ -100,4 +100,3 @@ def solve(
         "samples": values.tolist(),
         "max_residual_J": float(np.max(np.abs(residual))),
     }
-
