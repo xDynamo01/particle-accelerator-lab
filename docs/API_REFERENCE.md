@@ -16,3 +16,6 @@ POST /api/v1/run aceita a mesma lista coils opcional. Com fontes ativas retorna 
 
 ## M7 · histórico
 A interface envia experiment como texto JSON com POST /api/v1/run para registrar a execução e receber id. Sem esse campo o cálculo é efêmero. GET /api/v1/runs lista as 100 mais recentes. GET /api/v1/runs/{id} abre uma execução. POST /api/v1/runs/{id}/convergence calcula e armazena o refinamento. GET /api/v1/runs/{id}/export/{csv|h5|md} aceita ?other={id} para incluir B. CSV usa SI e uma coluna de identificação. HDF5 ark-runs/1 tem um grupo por id com samples float64, atributo columns e metadata JSON contendo montagem, parâmetros, versões e diagnósticos. A série de B usa seus próprios tempos, sem extrapolar o fim.
+
+## M8 · geometria
+Em coils, kind helix requer shape com major, minor em metros, turns inteiro e arc igual a 360 graus. POST /api/v1/trace aceita coils, probe em m, step em m de 0,001 a 0,02 e steps de 1 a 600 por sentido. Retorna points em m e stops para cada sentido. Não inclui B externo. Entrada ou semente inválida retorna 422. Limite de 64 voltas helicoidais ativas somadas. Modelos antigos de espira e solenoide não requerem shape.

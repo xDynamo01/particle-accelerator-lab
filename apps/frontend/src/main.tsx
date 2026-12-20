@@ -1,6 +1,8 @@
 import { Presets } from "./Presets";
 import { useLab } from "./Lab";
 import { BookOpen } from "lucide-react";
+import { GeometryPanel, ShapeEdit } from "./Geometry";
+import { Spline, Torus } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, type PointerEvent } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -32,6 +34,9 @@ const Scene = lazy(() => import("./Scene").then((m) => ({ default: m.Scene })));
 import { Tools, Edit, add } from "./Editor";
 import { catalog, useScene, serialize, type Kind } from "./model";
 const icons = {
+  arc: Spline,
+  torus: Torus,
+  helix: Orbit,
   tube: Cylinder,
   chamber: Box,
   coil: Magnet,
@@ -146,7 +151,9 @@ function App() {
                         <Icon color={item.color} />
                         <div>
                           {item.name}
-                          <small>{item.length} m</small>
+                          <small>
+                            {item.length ? item.length + " m" : "Paramétrica"}
+                          </small>
                         </div>
                       </button>
                     );
@@ -202,18 +209,25 @@ function App() {
           <section>
             <h1>{catalog[active.kind].name}</h1>
             <small>{catalog[active.kind].group}</small>
-            {(active.kind === "coil" || active.kind === "loop") && (
+            {(active.kind === "helix" ||
+              active.kind === "coil" ||
+              active.kind === "loop") && (
               <Current key={"current-" + active.id} part={active} />
             )}
+            {active.shape && <ShapeEdit part={active} key={active.id} />}
             <Edit part={active} />
             <Material key={active.id} part={active} />
-            <h3>Dimensões</h3>
-            <p>
-              Comprimento <b>{catalog[active.kind].length} m</b>
-            </p>
-            <p>
-              Raio <b>{catalog[active.kind].r} m</b>
-            </p>
+            {!active.shape && (
+              <>
+                <h3>Dimensões</h3>
+                <p>
+                  Comprimento <b>{catalog[active.kind].length} m</b>
+                </p>
+                <p>
+                  Raio <b>{catalog[active.kind].r} m</b>
+                </p>
+              </>
+            )}
             <h3>Modelo físico</h3>
             <p>{active.current ? "Filamentos no vácuo" : "Apenas geometria"}</p>
           </section>
@@ -254,7 +268,14 @@ function App() {
             <Activity />
             Análise
           </Tabs.Trigger>
+          <Tabs.Trigger value="geometry">
+            <Torus />
+            Geometria
+          </Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="geometry">
+          <GeometryPanel reset={() => home(reset + 1)} />
+        </Tabs.Content>
         <Tabs.Content value="analysis">
           <Suspense fallback="Abrindo histórico…">
             <Analysis restore={() => changeTab("data")} />

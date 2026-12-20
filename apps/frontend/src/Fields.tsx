@@ -5,8 +5,12 @@ import { make, useScene, type Part, type Vec } from "./model";
 
 export function sources(parts: Part[]) {
   return parts
-    .filter((p) => (p.kind === "coil" || p.kind === "loop") && p.current)
-    .map(({ kind, p, a, current }) => ({ kind, p, a, current }));
+    .filter(
+      (p) =>
+        (p.kind === "coil" || p.kind === "helix" || p.kind === "loop") &&
+        p.current,
+    )
+    .map(({ kind, p, a, current, shape }) => ({ kind, p, a, current, shape }));
 }
 type Survey = {
   probe_T: Vec;
@@ -103,10 +107,12 @@ export function Current({ part }: { part: Part }) {
       />
       {error && <small role="alert">{error}</small>}
       <small>
-        {part.kind === "coil"
-          ? "14 espiras · R 0,501 m"
-          : "1 espira · R 0,591 m"}{" "}
-        · eixo X local
+        {part.kind === "helix"
+          ? "Hélice fechada"
+          : part.kind === "coil"
+            ? "14 espiras · R 0,501 m"
+            : "1 espira · R 0,591 m"}{" "}
+        {part.kind === "helix" ? "· eixo Y local" : "· eixo X local"}
       </small>
       <small>
         {part.current ? "Campo ativo mesmo se oculto" : "Sem corrente"}

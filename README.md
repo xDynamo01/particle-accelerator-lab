@@ -18,3 +18,6 @@ Veja docs/BENCHMARKS.md, docs/KNOWN_LIMITATIONS.md e docs/CHANGELOG.md. A especi
 Na aba Experimentos, selecione um dos cinco modelos e clique em Carregar modelo. A montagem e as condições iniciais são substituídas. Ajuste os valores na aba Partícula e telemetria e clique em Simular.
 
 Em Análise, selecione A e outra execução B para comparar gráficos em tempo físico. Testar convergência repete A com metade e um quarto do passo. Restaurar A recupera montagem, entradas e trajetória. CSV, HDF5 e Relatório incluem as execuções selecionadas. O histórico pessoal fica em experiments/runs.sqlite3 e a lista exibe as 100 execuções mais recentes.
+
+## Geometria e traçado
+Em Geometria escolha Toro helicoidal, Dupla hélice toroidal ou Câmara curva e clique em Criar nova cena. A aba mantém os parâmetros da partícula, substitui as peças e traça a partir de (1,2 m, 0, 0) nas opções magnéticas. Para alterar uma dimensão, confirme com Enter no inspetor e clique em Traçar linha. O traçador considera só as bobinas e pode sair da câmara. Um enrolamento fechado não demonstra confinamento. Abra docs/GEOMETRY_BENCHMARKS.md para consultar os erros espaciais do modelo padrão.

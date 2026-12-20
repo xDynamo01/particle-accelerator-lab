@@ -4,10 +4,11 @@ import archive
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from magnetics import Windings
-from pydantic import BaseModel, ConfigDict, Field
+from paths import trace
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="0.7.0")
+app = FastAPI(title="A.R.K.", version="0.8.0")
 
 
 class Health(BaseModel):
@@ -48,9 +49,32 @@ Number = Annotated[float, Field(ge=-1e12, le=1e12)]
 Vec = Annotated[list[Number], Field(min_length=3, max_length=3)]
 
 
+class Shape(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    major: float = Field(ge=0.5, le=3)
+    minor: float = Field(ge=0.08, le=1)
+    turns: int = Field(ge=3, le=20)
+    arc: float = Field(ge=15, le=360)
+
+
 class Coil(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
-    kind: Literal["loop", "coil"]
+    kind: Literal["loop", "coil", "helix"]
+    shape: Shape | None = None
+
+    @model_validator(mode="after")
+    def validate_shape(self):
+        if self.kind == "helix":
+            if (
+                not self.shape
+                or self.shape.minor > 0.65 * self.shape.major
+                or self.shape.arc != 360
+            ):
+                raise ValueError("Hélice inválida")
+        elif self.shape is not None:
+            raise ValueError("Geometria incompatível")
+        return self
+
     p: Vec
     a: Vec
     current: float = Field(ge=-1e6, le=1e6)
@@ -72,6 +96,19 @@ class Survey(Assembly):
 def measure(data: Survey) -> dict:
     try:
         return data.windings().survey(data.probe)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class Trace(Survey):
+    step: float = Field(ge=0.001, le=0.02)
+    steps: int = Field(ge=1, le=600)
+
+
+@app.post("/api/v1/trace")
+def field_line(data: Trace) -> dict:
+    try:
+        return trace(data.windings().at, data.probe, data.step, data.steps)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

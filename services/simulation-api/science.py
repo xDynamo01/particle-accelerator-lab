@@ -156,7 +156,7 @@ def solve(
     e = np.array(electric)
     b = np.array(magnetic)
     h = (charge / mass) * dt / 2
-    coils = windings if windings is not None and windings.r.size else None
+    coils = windings if windings is not None and windings.active else None
     if coils is not None:
         coils.at(x)
     samples = []

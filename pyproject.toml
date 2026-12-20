@@ -12,5 +12,5 @@ dev=[
     "scipy-stubs>=1.17.1.5",
 ]
 [tool.pytest.ini_options]
-pythonpath=["services/simulation-api","packages"]
+pythonpath=["services/simulation-api","packages","benchmarks"]
 testpaths=["tests"]

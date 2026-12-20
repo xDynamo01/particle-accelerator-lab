@@ -3,3 +3,5 @@ Medir instalação fria e execução aquecida separadamente. Limitar tamanho das
 O pacote 3D carregado sob demanda excede o aviso de 500 kB do Vite. A cena usa renderização sob demanda, exceto durante interação e reprodução. Sem benchmark de GPU física.
 
 M5 mantém o limite por execução em 3000 passos e 24 bobinas. O mapa usa 209 posições em lote. O pacote principal do build local ficou em cerca de 1045 kB antes da compressão, 287 kB gzip, além do módulo de cena. O aviso de tamanho do Vite permanece.
+
+M8. A API limita o problema a 2048 segmentos helicoidais energizados. O campo é avaliado em lotes de até 16 pontos. O traçado da interface usa até 320 passos por sentido. O refinamento pode executar até 12000 passos no nível fino. O pacote principal ficou em 1055 kB antes de compressão e 291 kB gzip. O aviso do Vite permanece. Os módulos 3D e de análise são carregados sob demanda.

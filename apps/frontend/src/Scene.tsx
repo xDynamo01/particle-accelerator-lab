@@ -63,10 +63,12 @@ function Ring({
     </mesh>
   );
 }
+import { CurveMesh, TraceLayer } from "./Curves";
 function Device({ part }: { part: Part }) {
   const { kind, p, a, id } = part;
   const { length: w, r, color } = catalog[kind];
   const { selected, select } = useScene();
+  if (part.shape) return <CurveMesh part={part} />;
   const winding = kind === "coil" || kind === "loop";
   const bore = winding ? 0.33 : r * 0.78;
   return (
@@ -206,6 +208,7 @@ export function Scene({ grid, reset }: { grid: boolean; reset: number }) {
       {parts.map((p) => !p.hidden && <Device part={p} key={p.id} />)}
       <Trace />
       <VectorLayer />
+      <TraceLayer />
       <OrbitControls makeDefault minDistance={0.7} maxDistance={70} />
       <GizmoHelper alignment="top-right" margin={[58, 60]}>
         <GizmoViewport

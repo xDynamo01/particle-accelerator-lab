@@ -1,6 +1,7 @@
 """Prescribed filament currents in vacuum. Positions in m, fields in T."""
 
 import numpy as np
+from paths import Segments
 from scipy.constants import mu_0
 from scipy.spatial.transform import Rotation
 from scipy.special import ellipe, ellipk
@@ -8,9 +9,14 @@ from scipy.special import ellipe, ellipk
 
 class Windings:
     def __init__(self, coils: list[dict]):
+        helices = [c for c in coils if c["kind"] == "helix" and c["current"]]
+        if sum(c["shape"]["turns"] * 32 for c in helices) > 2048:
+            raise ValueError("Limite de 64 voltas helicoidais ativas por cálculo.")
+        self.segments = Segments(helices) if helices else None
+        self.active = any(c["current"] != 0 for c in coils)
         centers, axes, radii, currents, wires = [], [], [], [], []
         for coil in coils:
-            if coil["current"] == 0:
+            if coil["current"] == 0 or coil["kind"] == "helix":
                 continue
             axis = Rotation.from_euler("XYZ", coil["a"]).apply([1, 0, 0])
             loop = coil["kind"] == "loop"
@@ -28,6 +34,16 @@ class Windings:
 
     def evaluate(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Vectorize over points and turns. Mask every point in a wire."""
+        total, mask = self.rings(points)
+        if self.segments is not None:
+            for i in range(0, len(points), 16):
+                add, excluded = self.segments.evaluate(points[i : i + 16])
+                total[i : i + 16] += add
+                mask[i : i + 16] |= excluded
+        total[mask] = np.nan
+        return total, mask
+
+    def rings(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         if not self.r.size:
             return np.zeros_like(points, dtype=float), np.zeros(len(points), dtype=bool)
         d = points[:, None, :] - self.centers

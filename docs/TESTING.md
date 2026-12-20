@@ -2,3 +2,6 @@ Execute uv run pytest, uv run ruff check, uv run mypy services, npm run lint, np
 Última execução local no Windows com 7 testes Pytest, 4 Vitest e 4 Playwright aprovados. Ruff, mypy, ESLint e build passaram. Aviso de tamanho do bundle documentado em PERFORMANCE.md. O script uv run python benchmarks/validate.py confirmou sete comparações adicionais.
 
 Regressão M5 no Windows. uv run pytest -q (20), npm test (6), npm run e2e -- --workers=1 (6), uv run python benchmarks/validate.py (7 comparações), uv run python benchmarks/fields.py (8 comparações). Relatórios reproduzíveis na pasta docs. Para a verificação estática, uv run ruff check, uv run mypy services, npm run lint e npm run build. CI remota não executada.
+
+## Regressão local M8
+Comandos na raiz do projeto no Windows. uv run pytest -q (34), npm test (7), npm run e2e (9), uv run ruff check, uv run mypy services, npm run lint, npm run build. Os testes Playwright usam 5189 e 8029 e experiments/e2e.sqlite3. O banco de testes é separado do pessoal. Em CI o workflow também executa uv run python benchmarks/validate.py, uv run python benchmarks/fields.py e uv run python benchmarks/geometry.py. Os três scripts passaram localmente, com 7, 8 e 3 comparações. CI remota não executada.

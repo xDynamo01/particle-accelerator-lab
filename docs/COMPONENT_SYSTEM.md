@@ -3,3 +3,6 @@ Cada tipo define nome, categoria, representação, dimensões e portas compatív
 M2 usa catálogo em apps/frontend/src/model.ts e transforma eixos locais por Euler XYZ. Portas de saída +X e entrada -X coincidentes a menos de 1e-7 m e alinhadas são conectadas por geometria. Espiras isoladas não recebem portas. O encaixe move apenas a peça selecionada, uma edição pode desfazer o vínculo. A grade quantiza coordenadas editadas. O arraste adiciona em uma posição automática, sem raycast de colocação. Até 100 instâncias e 50 passos de histórico. Sem teste de colisões ou verificação de diâmetros.
 
 Em M5, loop e coil aceitam current opcional em A. O campo usa as dimensões fixas do registro e o eixo X transformado por Euler XYZ. Cor, material e visibilidade não mudam as fontes. A montagem de Helmholtz é formada por duas instâncias independentes de loop. Ver MAGNETICS.md.
+
+## M8
+arc e torus são câmaras geométricas e helix é uma fonte fechada. Os três tipos são posicionados e rotacionados livremente e não usam o encaixe axial reto. R entre 0,5 e 3 m, r entre 0,08 e 1 m e no máximo 65% de R. O arco aceita 15–360°. A hélice aceita 3–20 voltas. São domínios do editor, não especificações físicas. O perfil duplo gira a segunda hélice em π/12 em torno de Y. Todas as peças são editáveis separadamente.

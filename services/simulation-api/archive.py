@@ -79,6 +79,15 @@ def save(inputs: dict, experiment: str, result: dict, version: str) -> str:
         or not isinstance(doc.get("parts"), list)
     ):
         raise ValueError("Experimento inválido")  # noqa: TRY004 -- malformed JSON document
+    if len(doc["parts"]) > 100 or any(not isinstance(p, dict) for p in doc["parts"]):
+        raise ValueError("Montagem inválida")
+    coils = [
+        {k: part.get(k) for k in ("kind", "current", "a", "p", "shape")}
+        for part in doc["parts"]
+        if part.get("current")
+    ]
+    if coils != inputs["coils"]:
+        raise ValueError("Fontes diferentes da montagem")
     config = doc["config"]
     if (
         any(config.get(k) != v for k, v in inputs.items() if k != "coils")

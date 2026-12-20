@@ -1,6 +1,27 @@
 import { recipeOK, type Recipe } from "./Library";
 import { create } from "zustand";
 export const catalog = {
+  arc: {
+    name: "Câmara curva",
+    group: "Geometria",
+    length: 0,
+    r: 0,
+    color: "#83bdd4",
+  },
+  torus: {
+    name: "Câmara toroidal",
+    group: "Geometria",
+    length: 0,
+    r: 0,
+    color: "#83bdd4",
+  },
+  helix: {
+    name: "Bobina helicoidal",
+    group: "Geometria",
+    length: 0,
+    r: 0,
+    color: "#ee955c",
+  },
   tube: {
     name: "Tubo de vácuo",
     group: "Estruturas",
@@ -46,7 +67,32 @@ export const catalog = {
 };
 export type Kind = keyof typeof catalog;
 export type Vec = [number, number, number];
+export type Shape = {
+  major: number;
+  minor: number;
+  turns: number;
+  arc: number;
+};
+export const curved = (kind: Kind) => ["arc", "torus", "helix"].includes(kind);
+export function validShape(kind: Kind, g?: Shape) {
+  if (!curved(kind)) return g === undefined;
+  return (
+    !!g &&
+    [g.major, g.minor, g.turns, g.arc].every(Number.isFinite) &&
+    g.major >= 0.5 &&
+    g.major <= 3 &&
+    g.minor >= 0.08 &&
+    g.minor <= Math.min(1, g.major * 0.65) &&
+    Number.isInteger(g.turns) &&
+    g.turns >= 3 &&
+    g.turns <= 20 &&
+    g.arc >= 15 &&
+    g.arc <= 360 &&
+    (kind === "arc" || g.arc === 360)
+  );
+}
 export type Part = {
+  shape?: Shape;
   id: string;
   kind: Kind;
   p: Vec;
@@ -64,6 +110,14 @@ export const make = (kind: Kind, x: number): Part => ({
   p: [x, 0, 0],
   a: [0, 0, 0],
   hidden: false,
+  shape: curved(kind)
+    ? {
+        major: 1.2,
+        minor: kind === "helix" ? 0.36 : 0.24,
+        turns: 12,
+        arc: kind === "arc" ? 120 : 360,
+      }
+    : undefined,
 });
 export const initial = [
   make("source", -2.435),
@@ -92,8 +146,9 @@ export function parse(raw: string) {
         p.id.length > 0 &&
         p.id.length <= 80 &&
         typeof p.hidden === "boolean" &&
+        validShape(p.kind, p.shape) &&
         (p.current === undefined ||
-          ((p.kind === "loop" || p.kind === "coil") &&
+          ((p.kind === "loop" || p.kind === "coil" || p.kind === "helix") &&
             Number.isFinite(p.current) &&
             Math.abs(p.current) <= 1e6)) &&
         (p.material === undefined ||
@@ -130,8 +185,10 @@ function port(part: Part, side: number) {
     (side * catalog[part.kind].length) / 2,
   );
 }
-export const inlet = (p: Part) => !["source", "loop"].includes(p.kind);
-export const outlet = (p: Part) => !["detector", "loop"].includes(p.kind);
+export const inlet = (p: Part) =>
+  !curved(p.kind) && !["source", "loop"].includes(p.kind);
+export const outlet = (p: Part) =>
+  !curved(p.kind) && !["detector", "loop"].includes(p.kind);
 export function linked(a: Part, b: Part) {
   return (
     a.id !== b.id &&

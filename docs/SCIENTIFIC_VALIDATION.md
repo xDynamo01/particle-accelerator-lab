@@ -6,3 +6,6 @@ Resultados de referência em BENCHMARKS.md. Gerar com uv run python benchmarks/v
 M5 passou nos testes de superposição, rotação, inversão e exclusão de condutor. FIELD_BENCHMARKS.md registra os valores, erros e tolerâncias das oito comparações magnéticas. Os modelos estão em MAGNETICS.md.
 
 M6 usa apps/frontend/src/presets.json como entrada comum a tests/test_presets.py e ao editor. Verifica resíduo energético relativo abaixo de 1e-10, aceleração, raio, velocidade paralela e mudança de sinal de vₓ. A reflexão de uma partícula em tempo finito não valida confinamento.
+
+## M7 e M8
+Em tests/test_analysis.py, a leitura do banco e a reexecução com os parâmetros arquivados preservam as amostras. Os testes reabrem o HDF5 e comparam todos os valores das duas séries, verificam a estrutura CSV e o fim da série, o relatório, o caso de arredondamento e a convergência do círculo. A comparação helicoidal independente usa quadratura adaptativa sobre o fio contínuo, em benchmarks/geometry.py. Os testes em tests/test_geometry.py verificam também máscara, fechamento e traçado em campos conhecidos. Os limites escolhidos não valem automaticamente para outras geometrias ou regiões próximas ao fio.

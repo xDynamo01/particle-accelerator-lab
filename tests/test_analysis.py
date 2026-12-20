@@ -65,3 +65,31 @@ def test_roundoff_and_malformed():
     assert (
         request("POST", "run", json=inputs(1) | {"experiment": "{}"}).status_code == 422
     )
+
+
+def test_helical_replay():
+    from test_geometry import coil
+
+    params = inputs(2) | {"coils": [coil], "steps": 30}
+    snapshot = {
+        "config": {k: v for k, v in params.items() if k != "coils"},
+        "parts": [coil],
+        "solver": "boris-filaments/1",
+    }
+    data = params | {"experiment": json.dumps(snapshot)}
+    response = request("POST", "run", json=data)
+    assert response.status_code == 200
+    path = "runs/" + response.json()["id"]
+    result = request("GET", path).json()
+    assert result["reference"] is None
+    assert (
+        request("POST", "run", json=result["inputs"]).json()["samples"]
+        == result["samples"]
+    )
+    assert request("POST", path + "/convergence").status_code == 200
+    assert (
+        request(
+            "POST", "run", json=data | {"coils": [coil | {"current": 3.0}]}
+        ).status_code
+        == 422
+    )
