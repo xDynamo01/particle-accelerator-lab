@@ -80,13 +80,15 @@ function Device({ part }: { part: Part }) {
         }
       }}
     >
-      <Shell
-        r={bore}
-        w={w}
-        color={winding ? dark : color}
-        open
-        glass={kind === "tube"}
-      />
+      {kind !== "loop" && (
+        <Shell
+          r={bore}
+          w={w}
+          color={winding ? dark : color}
+          open
+          glass={kind === "tube"}
+        />
+      )}
       {winding &&
         Array.from({ length: kind === "loop" ? 1 : 14 }, (_, i) => (
           <Ring
@@ -151,6 +153,7 @@ function Device({ part }: { part: Part }) {
     </group>
   );
 }
+import { VectorLayer } from "./VectorLayer";
 import { trajectoryPoints } from "./trajectory";
 function Trace() {
   const { result, index } = useLab();
@@ -202,6 +205,7 @@ export function Scene({ grid, reset }: { grid: boolean; reset: number }) {
       )}
       {parts.map((p) => !p.hidden && <Device part={p} key={p.id} />)}
       <Trace />
+      <VectorLayer />
       <OrbitControls makeDefault minDistance={0.7} maxDistance={70} />
       <GizmoHelper alignment="top-right" margin={[58, 60]}>
         <GizmoViewport

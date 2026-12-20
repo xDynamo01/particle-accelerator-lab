@@ -21,6 +21,7 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./style.css";
 import { Playback, Experiment, Material, loadCatalog } from "./Lab";
+import { Current, FieldPanel } from "./Fields";
 import { Status } from "./Status";
 import { lazy, Suspense } from "react";
 const Scene = lazy(() => import("./Scene").then((m) => ({ default: m.Scene })));
@@ -195,6 +196,9 @@ function App() {
           <section>
             <h1>{catalog[active.kind].name}</h1>
             <small>{catalog[active.kind].group}</small>
+            {(active.kind === "coil" || active.kind === "loop") && (
+              <Current key={"current-" + active.id} part={active} />
+            )}
             <Edit part={active} />
             <Material key={active.id} part={active} />
             <h3>Dimensões</h3>
@@ -205,7 +209,7 @@ function App() {
               Raio <b>{catalog[active.kind].r} m</b>
             </p>
             <h3>Modelo físico</h3>
-            <p>Apenas geometria</p>
+            <p>{active.current ? "Filamentos no vácuo" : "Apenas geometria"}</p>
           </section>
         ) : (
           <section>Selecione uma peça na cena.</section>
@@ -225,7 +229,14 @@ function App() {
             <Activity />
             Partícula e telemetria
           </Tabs.Trigger>
+          <Tabs.Trigger value="fields">
+            <Magnet />
+            Campo magnético
+          </Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="fields">
+          <FieldPanel />
+        </Tabs.Content>
         <Tabs.Content value="scene">
           {parts.map((p, i) => (
             <button

@@ -1,6 +1,7 @@
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException
+from magnetics import Windings
 from pydantic import BaseModel, ConfigDict, Field
 from science import catalog, density, heat_capacity, solve
 
@@ -45,7 +46,35 @@ Number = Annotated[float, Field(ge=-1e12, le=1e12)]
 Vec = Annotated[list[Number], Field(min_length=3, max_length=3)]
 
 
-class Run(BaseModel):
+class Coil(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    kind: Literal["loop", "coil"]
+    p: Vec
+    a: Vec
+    current: float = Field(ge=-1e6, le=1e6)
+
+
+class Assembly(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+    coils: list[Coil] = Field(default_factory=list, max_length=24)
+
+    def windings(self) -> Windings:
+        return Windings([c.model_dump() for c in self.coils])
+
+
+class Survey(Assembly):
+    probe: Vec
+
+
+@app.post("/api/v1/field")
+def measure(data: Survey) -> dict:
+    try:
+        return data.windings().survey(data.probe)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class Run(Assembly):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
     mass: float = Field(ge=1e-35, le=1)
     charge: float = Field(ge=-1e-10, le=1e-10)
@@ -60,6 +89,6 @@ class Run(BaseModel):
 @app.post("/api/v1/run")
 def run(data: Run) -> dict:
     try:
-        return solve(**data.model_dump())
+        return solve(**data.model_dump(exclude={"coils"}), windings=data.windings())
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

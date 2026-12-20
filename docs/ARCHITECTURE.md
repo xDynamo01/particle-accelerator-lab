@@ -1,2 +1,4 @@
 # Monorepo
 apps/frontend edita documentos JSON em SI. Registro de tipos em packages define geometria, portas locais e restrições. Instâncias guardam identificador, tipo, posição em m e rotação XYZ em radianos. Renderização deriva desses dados e nunca integra forças. Vite encaminha /api ao FastAPI de loopback. Pydantic valida as entradas e o núcleo Python recebe vetores NumPy sem depender de HTTP. SQLite para documentos, HDF5 para séries grandes quando necessárias. Separar trabalhos longos em processos antes de ampliar o limite de passos.
+
+O núcleo Python local está em services/simulation-api/science.py e magnetics.py. Eles independem de FastAPI. O contrato HTTP fica em api.py. O frontend deriva a lista física de fontes em Fields.tsx, invalida resultados quando ela muda e mapeia amostras em VectorLayer.tsx e trajectory.ts. O armazenamento atual é JSON e localStorage. SQLite e HDF5 permanecem planejados.

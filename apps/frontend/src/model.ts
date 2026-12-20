@@ -52,6 +52,7 @@ export type Part = {
   p: Vec;
   a: Vec;
   hidden: boolean;
+  current?: number;
   material?: string;
   density?: number;
   recipe?: Recipe;
@@ -91,6 +92,10 @@ export function parse(raw: string) {
         p.id.length > 0 &&
         p.id.length <= 80 &&
         typeof p.hidden === "boolean" &&
+        (p.current === undefined ||
+          ((p.kind === "loop" || p.kind === "coil") &&
+            Number.isFinite(p.current) &&
+            Math.abs(p.current) <= 1e6)) &&
         (p.material === undefined ||
           (typeof p.material === "string" &&
             p.material.length < 60 &&

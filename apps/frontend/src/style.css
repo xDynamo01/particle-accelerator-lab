@@ -48,6 +48,31 @@ form input {
 [role="alert"] {
   color: #fba459;
 }
+.survey {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 1.15fr;
+  gap: 18px;
+  padding: 12px 18px;
+}
+.survey > div {
+  min-width: 0;
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+.survey strong {
+  display: block;
+  color: var(--cyan);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.survey button {
+  border: 1px solid var(--line);
+  margin-top: 6px;
+  font-size: 12px;
+}
+.survey p {
+  line-height: 1.6;
+}
 :root {
   font:
     13px "IBM Plex Mono",

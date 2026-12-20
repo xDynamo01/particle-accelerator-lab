@@ -3,8 +3,14 @@ Na raiz, use Node 24, Python 3.11 e uv. Execute `uv sync --locked --python 3.11`
 ## Primeiro experimento
 Execute Iniciar.cmd na raiz e abra o endereço acima. O exemplo inicial é uma linha de feixe geométrica. Clique na biblioteca ou arraste uma peça para a cena. Selecione pela cena ou pela lista inferior. Edite os eixos no inspetor e pressione Enter. Para alinhar as extremidades, escolha a peça anterior em Entrada axial. Mover uma peça pode desfazer o encaixe. O histórico abrange as peças.
 
-Em Partícula e telemetria, clique em Simular. O exemplo inicia com um elétron em campo magnético uniforme ao longo de X. A linha ciano representa as posições calculadas, o ponto amarelo indica a amostra corrente. Expanda a aba pela borda superior se necessário. Para uma trajetória circular, zere a velocidade X mantendo os outros dados. Para movimento livre, zere ambos os campos. As peças não geram campos nesta versão.
+Em Partícula e telemetria, clique em Simular. O exemplo inicia com um elétron em campo magnético uniforme ao longo de X. A linha ciano representa as posições calculadas, o ponto amarelo indica a amostra corrente. Expanda a aba pela borda superior se necessário. Para uma trajetória circular, zere a velocidade X mantendo os outros dados. Para movimento livre, zere ambos os campos. Espiras e solenoides começam com corrente zero. Com corrente diferente de zero, seu campo é somado ao B externo.
 
 Salvar baixa o JSON com geometria, materiais, parâmetros e identificação do solver. Abra pela pasta na barra superior e simule novamente para regenerar as amostras. O rascunho fica no navegador. Nova montagem limpa as peças e mantém os controles da partícula.
 
 Veja docs/BENCHMARKS.md, docs/KNOWN_LIMITATIONS.md e docs/CHANGELOG.md. A especificação de longo prazo está em docs/SPEC.md.
+
+## Catálogos e campos
+- Selecione uma peça e escolha Material. Para cobre, altere a temperatura e saia do campo. Para material hipotético, dê um nome, escolha a unidade de densidade e opcionalmente informe dois pontos de calor específico antes de aplicar. Repita o nome para atualizar a biblioteca. Em Partícula e telemetria, selecione uma espécie tabelada ou guarde um perfil hipotético.
+- Em Campo magnético, escolha Nova cena Helmholtz. A ação substitui as peças, pode ser desfeita e mantém os parâmetros da partícula. A sonda inicia na origem. O centro deve indicar cerca de 1,52145 µT. O marcador âmbar indica a sonda e o plano XY passa por ela. Edite XYZ e clique em Medir campo.
+- Selecione uma das espiras e altere Corrente para −1 A. Confirme com Enter. Meça novamente para observar cancelamento no centro. Ocultar peças não desliga correntes. Alterações de fontes descartam mapas e trajetórias anteriores.
+- Para uma trajetória só com bobinas, zere o B uniforme na aba da partícula antes de simular. Em caso de aviso de resolução temporal, reduza Δt. Ver docs/MAGNETICS.md e docs/FIELD_BENCHMARKS.md.

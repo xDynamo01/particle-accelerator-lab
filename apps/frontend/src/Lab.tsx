@@ -6,6 +6,7 @@ import {
   remember,
   type Recipe,
 } from "./Library";
+import { sources } from "./Fields";
 import { create } from "zustand";
 import { useState, useEffect } from "react";
 import { Play, Pause, Square } from "lucide-react";
@@ -74,6 +75,16 @@ export const useLab = create<Lab>(() => ({
   busy: false,
 }));
 const set = useLab.setState;
+let generation = 0;
+useScene.subscribe((s, prev) => {
+  if (
+    s.parts !== prev.parts &&
+    JSON.stringify(sources(s.parts)) !== JSON.stringify(sources(prev.parts))
+  ) {
+    generation++;
+    set({ playing: false, result: undefined, index: 0, error: "" });
+  }
+});
 const keys = ["position", "velocity", "electric", "magnetic"] as const;
 function valid(c: Config) {
   return (
@@ -115,7 +126,15 @@ export function loadExperiment(raw: string) {
   const doc = JSON.parse(raw);
   const config = doc.solver === undefined ? defaults : doc.config;
   if (
-    (doc.solver !== undefined && doc.solver !== "boris-classical/1") ||
+    doc.parts &&
+    Boolean(sources(doc.parts).length) !== (doc.solver === "boris-filaments/1")
+  )
+    throw Error("Solver incompatível");
+  if (doc.catalog !== undefined && ![1, 2].includes(doc.catalog))
+    throw Error("Catálogo incompatível");
+  if (
+    (doc.solver !== undefined &&
+      !["boris-classical/1", "boris-filaments/1"].includes(doc.solver)) ||
     !valid(config)
   )
     throw Error();
@@ -136,7 +155,7 @@ export function saveExperiment(parts: Part[]) {
     {
       schema: 1,
       parts,
-      solver: "boris-classical/1",
+      solver: sources(parts).length ? "boris-filaments/1" : "boris-classical/1",
       catalog: 2,
       config: species
         ? { ...config, mass: species.mass, charge: species.charge }
@@ -295,6 +314,12 @@ export function Material({ part }: { part: Part }) {
   );
 }
 async function run() {
+  const id = generation;
+  const coils = sources(useScene.getState().parts);
+  if (coils.length > 24) {
+    set({ error: "Limite de 24 componentes com corrente." });
+    return;
+  }
   const { config: c, data } = useLab.getState();
   if (!valid(c)) {
     set({ error: "Verifique os números, a massa, Δt e os passos (1–3000)." });
@@ -314,6 +339,7 @@ async function run() {
         magnetic,
         dt,
         steps,
+        coils,
         mass: particle.mass,
         charge: particle.charge,
       }),
@@ -325,10 +351,11 @@ async function run() {
           ? body.detail
           : "Entradas inválidas. Confira valores, Δt e passos (1–3000).",
       );
-    if (useLab.getState().config === c)
+    if (id === generation && useLab.getState().config === c)
       set({ result: body, index: 0, playing: true });
   } catch (e) {
-    set({ error: String(e) });
+    if (id === generation && useLab.getState().config === c)
+      set({ error: String(e) });
   } finally {
     set({ busy: false });
   }
@@ -357,6 +384,7 @@ function validParticle(p: Custom) {
   return !!p && labelOK(p.label) && valid({ ...defaults, ...p });
 }
 export function Experiment() {
+  const count = useScene((s) => sources(s.parts).length);
   const {
     data,
     config: c,
@@ -514,7 +542,11 @@ export function Experiment() {
         </div>
       </fieldset>
       <small>
-        Boris clássico · Campos uniformes externos · Sem interação com as peças
+        Boris clássico ·{" "}
+        {count
+          ? count +
+            " bobinas + campos externos · referência uniforme indisponível"
+          : "Campos uniformes externos"}
         · SI
       </small>
       {result?.reference && (

@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+from magnetics import Windings
 from pint import UnitRegistry
 from scipy import constants as const
 
@@ -147,6 +148,7 @@ def solve(
     magnetic: list[float],
     dt: float,
     steps: int,
+    windings: Windings | None = None,
 ) -> dict:
     """Symmetric drift–Boris kick–drift. Full-step position and velocity."""
     x = np.array(position, dtype=float)
@@ -154,10 +156,9 @@ def solve(
     e = np.array(electric)
     b = np.array(magnetic)
     h = (charge / mass) * dt / 2
-    t = h * b
-    if np.linalg.norm(t) > 0.025:
-        raise ValueError("Reduza Δt para |qBΔt/m| ≤ 0,05.")
-    s = 2 * t / (1 + t @ t)
+    coils = windings if windings is not None and windings.r.size else None
+    if coils is not None:
+        coils.at(x)
     samples = []
     for i in range(steps + 1):
         if np.linalg.norm(v) >= 0.01 * const.c:
@@ -165,17 +166,36 @@ def solve(
         samples.append([i * dt, *x, *v, 0.5 * mass * (v @ v)])
         if i == steps:
             break
+        local = b
+        if coils is not None:
+            if dt * np.linalg.norm(v) > 0.02:
+                raise ValueError(
+                    "Reduza Δt para deslocamento por passo ≤ 0,02 m nas bobinas."
+                )
+            local = b + coils.at(x + v * (dt / 2))
+        t = h * local
+        if np.linalg.norm(t) > 0.025:
+            raise ValueError("Reduza Δt para |qBΔt/m| ≤ 0,05.")
+        s = 2 * t / (1 + t @ t)
         minus = v + h * e
         prime = minus + np.cross(minus, t)
         updated = minus + np.cross(prime, s) + h * e
         x += 0.5 * dt * (v + updated)
+        if coils is not None:
+            if dt * np.linalg.norm(updated) > 0.02:
+                raise ValueError(
+                    "Reduza Δt para deslocamento por passo ≤ 0,02 m nas bobinas."
+                )
+            coils.at(x)
         v = updated
     values = np.array(samples)
     work = charge * ((values[:, 1:4] - values[0, 1:4]) @ e)
     residual = values[:, 7] - values[0, 7] - work
     return {
-        "model": "boris-classical/1",
-        "reference": uniform_reference(values, mass, charge, e, b),
+        "model": "boris-filaments/1" if coils is not None else "boris-classical/1",
+        "reference": None
+        if coils is not None
+        else uniform_reference(values, mass, charge, e, b),
         "samples": values.tolist(),
         "max_residual_J": float(np.max(np.abs(residual))),
     }
