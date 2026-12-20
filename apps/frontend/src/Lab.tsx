@@ -1,8 +1,22 @@
+import {
+  Capacity,
+  Library,
+  labelOK,
+  recipeOK,
+  remember,
+  type Recipe,
+} from "./Library";
 import { create } from "zustand";
 import { useState, useEffect } from "react";
 import { Play, Pause, Square } from "lucide-react";
 import { useScene, type Part } from "./model";
-type Particle = { mass: number; charge: number; source: string };
+type Particle = {
+  mass: number;
+  charge: number;
+  source: string;
+  Z: number;
+  A: number;
+};
 type Data = {
   species: Record<string, Particle>;
   materials: Record<string, number | null>;
@@ -11,6 +25,7 @@ type Data = {
 type Result = { samples: number[][]; max_residual_J: number; model: string };
 type Config = {
   species: string;
+  label?: string;
   mass: number;
   charge: number;
   position: number[];
@@ -55,9 +70,19 @@ function valid(c: Config) {
   return (
     c &&
     typeof c.species === "string" &&
-    ["custom", "e−", "p+ / H+", "n", "D+", "T+", "α / He²+"].includes(
-      c.species,
-    ) &&
+    [
+      "custom",
+      "e−",
+      "p+ / H+",
+      "n",
+      "D+",
+      "T+",
+      "α / He²+",
+      "⁴He⁺",
+      "¹²C⁺",
+      "¹⁶O⁺",
+    ].includes(c.species) &&
+    (c.label === undefined || labelOK(c.label)) &&
     keys.every(
       (k) =>
         Array.isArray(c[k]) &&
@@ -103,7 +128,7 @@ export function saveExperiment(parts: Part[]) {
       schema: 1,
       parts,
       solver: "boris-classical/1",
-      catalog: 1,
+      catalog: 2,
       config: species
         ? { ...config, mass: species.mass, charge: species.charge }
         : config,
@@ -135,9 +160,11 @@ export function Material({ part }: { part: Part }) {
   const { parts, commit } = useScene();
   const [err, error] = useState("");
   if (!data) return <small>Catálogo indisponível</small>;
-  const update = (material: string, density?: number) =>
+  const update = (material: string, density?: number, recipe?: Recipe) =>
     commit(
-      parts.map((p) => (p.id === part.id ? { ...p, material, density } : p)),
+      parts.map((p) =>
+        p.id === part.id ? { ...p, material, density, recipe } : p,
+      ),
     );
   const name = part.material ?? "";
   const rho = name === "custom" ? part.density : data.materials[name];
@@ -155,9 +182,15 @@ export function Material({ part }: { part: Part }) {
         ))}
         <option value="custom">Hipotético</option>
       </select>
+      <Library
+        kind="material"
+        valid={recipeOK}
+        apply={(r) => update("custom", r.density, r)}
+      />
       {name === "custom" && (
         <form
-          className="flex mt-2"
+          className="profile"
+          key={JSON.stringify(part.recipe)}
           onSubmit={async (e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -172,8 +205,21 @@ export function Material({ part }: { part: Part }) {
               });
               if (!r.ok) throw Error();
               const density = await r.json();
-              if (useScene.getState().parts === parts)
-                update("custom", density);
+              const label = String(f.get("label")).trim() || "Material local";
+              const values = [0, 1, 2, 3].map((i) => Number(f.get("law" + i)));
+              const recipe = {
+                label,
+                density,
+                law: values.some(Boolean) ? values : undefined,
+              };
+              if (!recipeOK(recipe))
+                return error(
+                  "Confira os dois pontos de Cp. Exija 0 < T₁ < T₂ e Cp positivo.",
+                );
+              if (useScene.getState().parts === parts) {
+                remember("material", recipe);
+                update("custom", density, recipe);
+              }
               error("");
             } catch {
               error("Verifique a densidade e a API.");
@@ -181,6 +227,14 @@ export function Material({ part }: { part: Part }) {
           }}
         >
           <input
+            name="label"
+            aria-label="Nome do material"
+            maxLength={40}
+            placeholder="Nome do material"
+            defaultValue={part.recipe?.label}
+          />
+          <input
+            defaultValue={part.density}
             name="value"
             aria-label="Densidade"
             type="number"
@@ -191,6 +245,23 @@ export function Material({ part }: { part: Part }) {
             <option>kg/m^3</option>
             <option>g/cm^3</option>
           </select>
+          <details>
+            <summary>Cp linear opcional</summary>
+            {["T₁ · K", "Cp₁ · J/(kg·K)", "T₂ · K", "Cp₂ · J/(kg·K)"].map(
+              (x, i) => (
+                <label key={x}>
+                  {x}
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    name={"law" + i}
+                    defaultValue={part.recipe?.law?.[i]}
+                  />
+                </label>
+              ),
+            )}
+          </details>
           <button>Aplicar</button>
         </form>
       )}
@@ -202,6 +273,14 @@ export function Material({ part }: { part: Part }) {
               " kg/m³ · " +
               (name === "custom" ? "hipotético" : "NIST · tabela 1"))}
       </small>
+      <Capacity
+        part={part}
+        change={(temperature) =>
+          commit(
+            parts.map((p) => (p.id === part.id ? { ...p, temperature } : p)),
+          )
+        }
+      />
       <small>Limites térmicos desconhecidos</small>
     </>
   );
@@ -264,6 +343,10 @@ export function Playback() {
   }, [playing]);
   return null;
 }
+type Custom = { label: string; mass: number; charge: number };
+function validParticle(p: Custom) {
+  return !!p && labelOK(p.label) && valid({ ...defaults, ...p });
+}
 export function Experiment() {
   const {
     data,
@@ -299,7 +382,14 @@ export function Experiment() {
             <select
               aria-label="Espécie"
               value={c.species}
-              onChange={(e) => patch({ species: e.target.value })}
+              onChange={(e) =>
+                patch({
+                  species: e.target.value,
+                  mass: defaults.mass,
+                  charge: defaults.charge,
+                  label: undefined,
+                })
+              }
             >
               {Object.keys(data?.species ?? {}).map((k) => (
                 <option key={k}>{k}</option>
@@ -307,9 +397,22 @@ export function Experiment() {
               <option value="custom">Hipotética</option>
             </select>
           </label>
+          <Library
+            kind="espécie"
+            valid={validParticle}
+            apply={(p) =>
+              set({
+                config: { ...c, ...p, species: "custom" },
+                revision: revision + 1,
+                playing: false,
+                result: undefined,
+                error: "",
+              })
+            }
+          />
           {sp ? (
             <small>
-              {sp.source}
+              Z {sp.Z} · A {sp.A} · {sp.source}
               <br />
               {sp.mass.toExponential(5)} kg
               <br />
@@ -327,6 +430,30 @@ export function Experiment() {
                 />
               </label>
             ))
+          )}
+          {c.species === "custom" && (
+            <>
+              <input
+                aria-label="Nome da espécie"
+                placeholder="Nome hipotético"
+                maxLength={40}
+                defaultValue={c.label}
+                onChange={(e) =>
+                  patch({ label: e.target.value.trim() || undefined })
+                }
+              />
+              <button
+                disabled={!c.label || !valid(c)}
+                onClick={() => {
+                  const p = { label: c.label!, mass: c.mass, charge: c.charge };
+                  remember("espécie", p);
+                  patch(p);
+                }}
+              >
+                Guardar espécie
+              </button>
+              <small>Hipotética · estabilidade desconhecida</small>
+            </>
           )}
         </div>
         {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (

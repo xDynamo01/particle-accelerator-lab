@@ -1,0 +1,31 @@
+import { test, expect } from "@playwright/test";
+test("M3 · catálogo e biblioteca", async ({ page }) => {
+  await page.goto("/");
+  const material = page.getByLabel("Material", { exact: true });
+  await material.selectOption("Cobre");
+  await expect(page.getByText(/Cp = 385/)).toBeVisible();
+  await material.selectOption("custom");
+  await page.getByLabel("Nome do material").fill("Liga A");
+  await page.getByLabel("Densidade").fill("2");
+  await page.locator("[name=unit]").selectOption("g/cm^3");
+  await page.getByText("Cp linear opcional").click();
+  for (const [i, x] of [200, 20, 400, 40].entries())
+    await page.locator("[name=law" + i + "]").fill(String(x));
+  await page.getByText("Aplicar").click();
+  await expect(page.getByText(/Cp = 30.00/)).toBeVisible();
+  await page.getByRole("button", { name: /01 Emissor/ }).click();
+  await page.getByLabel("Reutilizar material").selectOption("0");
+  await expect(page.getByText(/2000.*hipotético/)).toBeVisible();
+  await page.getByRole("tab", { name: /telemetria/ }).click();
+  const species = page.getByLabel("Espécie", { exact: true });
+  await species.selectOption("¹²C⁺");
+  await expect(page.getByText(/Z 6 · A 12/)).toBeVisible();
+  await species.selectOption("custom");
+  await page.getByLabel("Nome da espécie").fill("Partícula A");
+  await page.getByText("Guardar espécie").click();
+  await page.reload();
+  await page.getByRole("tab", { name: /telemetria/ }).click();
+  await species.selectOption("e−");
+  await page.getByLabel("Reutilizar espécie").selectOption("0");
+  await expect(page.getByLabel("Nome da espécie")).toHaveValue("Partícula A");
+});

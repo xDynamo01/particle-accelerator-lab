@@ -40,9 +40,29 @@ def density(value: float, unit: str) -> float:
     return float(units.Quantity(value, unit).to("kg/m^3").magnitude)
 
 
+def heat_capacity(temperature: float) -> float:
+    """NIST SRD 69, solid copper, Shomate equation in J/(kg K)."""
+    if not 298 <= temperature <= 1358:
+        raise ValueError("Temperatura fora de 298–1358 K")
+    t = temperature / 1000
+    return (
+        17.72891 + 28.09870 * t - 31.25289 * t**2 + 13.97243 * t**3 + 0.068611 / t**2
+    ) / 0.063546
+
+
+def ion(mass: float, z: int, a: int) -> dict:
+    return {
+        "mass": mass,
+        "charge": const.e,
+        "Z": z,
+        "A": a,
+        "source": "NIST + CODATA 2022 · massa derivada",
+    }
+
+
 def catalog() -> dict:
     return {
-        "version": 1,
+        "version": 2,
         "source": density_source,
         "materials": {
             k: density(v, "g/cm^3") if v else None for k, v in densities.items()
@@ -56,6 +76,23 @@ def catalog() -> dict:
                 "source": "SciPy · CODATA 2022",
             }
             for key, (name, charge, z, a) in species.items()
+        }
+        | {
+            "⁴He⁺": ion(
+                const.value("alpha particle mass")
+                + const.m_e
+                - 54.417760 * const.e / const.c**2,
+                2,
+                4,
+            ),
+            "¹²C⁺": ion(
+                12 * const.u - const.m_e + 11.26030 * const.e / const.c**2, 6, 12
+            ),
+            "¹⁶O⁺": ion(
+                15.99491461957 * const.u - const.m_e + 13.61805 * const.e / const.c**2,
+                8,
+                16,
+            ),
         },
     }
 

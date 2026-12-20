@@ -1,3 +1,4 @@
+import { recipeOK, type Recipe } from "./Library";
 import { create } from "zustand";
 export const catalog = {
   tube: {
@@ -53,6 +54,8 @@ export type Part = {
   hidden: boolean;
   material?: string;
   density?: number;
+  recipe?: Recipe;
+  temperature?: number;
 };
 export const make = (kind: Kind, x: number): Part => ({
   kind,
@@ -96,6 +99,14 @@ export function parse(raw: string) {
           (p.material === "custom" &&
             Number.isFinite(p.density) &&
             p.density > 0)) &&
+        (p.recipe === undefined ||
+          (p.material === "custom" &&
+            recipeOK(p.recipe) &&
+            p.recipe.density === p.density)) &&
+        (p.temperature === undefined ||
+          (Number.isFinite(p.temperature) &&
+            p.temperature > 0 &&
+            p.temperature <= 1e9)) &&
         valid(p.a) &&
         valid(p.p),
     ) ||

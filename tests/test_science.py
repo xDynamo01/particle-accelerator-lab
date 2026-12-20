@@ -8,7 +8,15 @@ from test_api import request
 def test_catalog():
     assert catalog()["materials"]["Cobre"] == pytest.approx(8960)
     assert catalog()["materials"]["REBCO"] is None
-    assert len(request("GET", "catalog").json()["species"]) == 6
+    assert len(request("GET", "catalog").json()["species"]) == 9
+    ions = catalog()["species"]
+    assert ions["¹²C⁺"]["mass"] == pytest.approx(1.99256e-26, rel=1e-5, abs=0)
+    assert ions["⁴He⁺"]["mass"] > ions["α / He²+"]["mass"]
+    assert ions["¹⁶O⁺"]["Z"] == 8
+    assert request("GET", "copper?temperature_K=298.15").json()[
+        "cp_J_kgK"
+    ] == pytest.approx(385.1, abs=0.3)
+    assert request("GET", "copper?temperature_K=1500").status_code == 422
     assert request("POST", "density", json={"value": 2, "unit": "m"}).status_code == 422
     with pytest.raises(DimensionalityError):
         density(1, "m")

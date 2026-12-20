@@ -5,3 +5,5 @@ M1 aprovado. Bancada com painéis redimensionáveis, pesquisa, câmera orbital, 
 M2 montagem axial, rotação, posição, grade, duplicação, visibilidade, histórico, JSON e rascunho local. Build e lint passaram. Quatro testes Vitest e três Playwright passaram, após sincronizar o teste com o término da importação.
 
 M3 parcial e núcleo de M4. Integração de catálogos, Pint, parâmetros hipotéticos, solver Boris, reprodução 3D, diagnóstico de trabalho e energia, arquivo com condições iniciais. Sete verificações analíticas no relatório. O teste Playwright cobre conversão, simulação, passo inválido e reabertura de parâmetros. Escopo restante em KNOWN_LIMITATIONS.md.
+
+M3 concluído no escopo dos critérios de aceitação. Catálogo v2 com nove espécies, 14 famílias, curva de cobre, biblioteca local com perfis hipotéticos, validação dimensional e avisos. Sete testes Python e cinco fluxos Playwright passaram, incluindo reuso, interpolação e persistência. Ver MATERIAL_DATA_SOURCES.md.

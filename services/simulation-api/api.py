@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from science import catalog, density, solve
+from science import catalog, density, heat_capacity, solve
 
 app = FastAPI(title="A.R.K.", version="0.1.0")
 
@@ -21,6 +21,14 @@ def health() -> Health:
 @app.get("/api/v1/catalog")
 def library() -> dict:
     return catalog()
+
+
+@app.get("/api/v1/copper")
+def copper(temperature_K: float) -> dict:
+    try:
+        return {"cp_J_kgK": heat_capacity(temperature_K)}
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 class Density(BaseModel):
