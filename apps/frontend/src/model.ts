@@ -11,5 +11,33 @@ export type Kind=keyof typeof catalog
 export type Vec=[number,number,number]
 export type Part={id:string,kind:Kind,p:Vec,a:Vec,hidden:boolean}
 export const make=(kind:Kind,x:number):Part=>({kind,id:crypto.randomUUID(),p:[x,0,0],a:[0,0,0],hidden:false})
-const initial=[make('source',-2.435),make('tube',-1.425),make('coil',0),make('tube',1.425),make('detector',2.315)]
-export const useScene=create<{parts:Part[],selected:string,select:(id:string)=>void}>((set)=>({parts:initial,selected:initial[2].id,select:selected=>set({selected})}))
+export const initial=[make('source',-2.435),make('tube',-1.425),make('coil',0),make('tube',1.425),make('detector',2.315)]
+import {Euler,Vector3} from 'three'
+export function parse(raw:string){
+const doc=JSON.parse(raw)
+const valid=(v:number[])=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000)
+if(doc.schema!==1||!Array.isArray(doc.parts)||doc.parts.length>100||!doc.parts.every((p:Part)=>p&&typeof p.kind==='string'&&Object.hasOwn(catalog,p.kind)&&typeof p.id==='string'&&p.id.length>0&&typeof p.hidden==='boolean'&&valid(p.a)&&valid(p.p))||new Set(doc.parts.map((p:Part)=>p.id)).size!==doc.parts.length)throw Error('Montagem inválida')
+return doc.parts as Part[]
+}
+export const serialize=(parts:Part[])=>JSON.stringify({schema:1,parts},null,2)
+const axis=(part:Part)=>new Vector3(1,0,0).applyEuler(new Euler(...part.a))
+function port(part:Part,side:number){return new Vector3(...part.p).addScaledVector(axis(part),side*catalog[part.kind].length/2)}
+export const inlet=(p:Part)=>!['source','loop'].includes(p.kind)
+export const outlet=(p:Part)=>!['detector','loop'].includes(p.kind)
+export function linked(a:Part,b:Part){
+return a.id!==b.id&&outlet(a)&&inlet(b)&&axis(a).dot(axis(b))>1-1e-10&&port(a,1).distanceTo(port(b,-1))<1e-7
+}
+export function attach(a:Part,b:Part,parts:Part[]){
+if(!outlet(a)||!inlet(b)||a.id===b.id||parts.some(p=>p.id!==b.id&&linked(a,p)))throw Error('Porta incompatível ou ocupada')
+const next={...b,a:[...a.a] as Vec,p:port(a,1).addScaledVector(axis(a),catalog[b.kind].length/2).toArray()}
+if(parts.some(p=>p.id!==a.id&&p.id!==b.id&&(linked(p,next)||linked(next,p)&&parts.some(q=>q.id!==b.id&&linked(q,p)))))throw Error('Conexão ambígua')
+return next
+}
+type Store={parts:Part[],selected:string,select:(id:string)=>void,past:Part[][],future:Part[][],commit:(parts:Part[],selected?:string)=>void,undo:()=>void,redo:()=>void}
+function restore(){try{return parse(localStorage.getItem('ark.draft')||'')}catch{return initial}}
+const parts=restore()
+export const useScene=create<Store>((set)=>({parts,selected:parts[2]?.id??parts[0]?.id??'',select:selected=>set({selected}),past:[],future:[],
+commit:(parts,selected)=>set(s=>({parts,selected:selected??s.selected,past:[...s.past.slice(-49),s.parts],future:[]})),
+undo:()=>set(s=>s.past.length?{parts:s.past.at(-1)!,past:s.past.slice(0,-1),future:[s.parts,...s.future]}:s),
+redo:()=>set(s=>s.future.length?{parts:s.future[0],future:s.future.slice(1),past:[...s.past,s.parts]}:s)
+}))
