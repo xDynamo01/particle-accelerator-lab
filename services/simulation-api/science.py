@@ -97,6 +97,47 @@ def catalog() -> dict:
     }
 
 
+def lorentz(
+    charge: float, velocity: np.ndarray, electric: np.ndarray, magnetic: np.ndarray
+) -> np.ndarray:
+    return charge * (electric + np.cross(velocity, magnetic))
+
+
+def uniform_reference(
+    values: np.ndarray, mass: float, charge: float, e: np.ndarray, b: np.ndarray
+) -> dict:
+    """Integrate rotating initial acceleration analytically, including E parallel to B."""
+    time = values[:, :1]
+    origin, v0 = values[0, 1:4], values[0, 4:7]
+    acceleration = lorentz(charge, v0, e, b) / mass
+    magnitude = np.linalg.norm(b)
+    axis = b / magnitude if magnitude else np.zeros(3)
+    parallel = (acceleration @ axis) * axis
+    transverse = acceleration - parallel
+    tangent = np.cross(transverse, axis)
+    angle = time * (charge / mass * magnitude)
+    sinc = np.sinc(angle / np.pi)
+    cosc = 0.5 * np.sinc(angle / (2 * np.pi)) ** 2
+    # (theta - sin(theta)) / theta², avoid cancellation at zero
+    third = np.divide(1 - sinc, angle, out=np.zeros_like(angle), where=angle != 0)
+    third = np.where(abs(angle) < 1e-3, angle * (1 / 6 - angle**2 / 120), third)
+    pos = (
+        origin
+        + time * v0
+        + time**2 * (parallel / 2 + cosc * transverse + third * tangent)
+    )
+    vel = v0 + time * (parallel + sinc * transverse + angle * cosc * tangent)
+    return {
+        "max_position_error_m": float(
+            np.linalg.norm(pos - values[:, 1:4], axis=1).max()
+        ),
+        "max_velocity_error_m_s": float(
+            np.linalg.norm(vel - values[:, 4:7], axis=1).max()
+        ),
+        "initial_force_N": (mass * acceleration).tolist(),
+    }
+
+
 def solve(
     mass: float,
     charge: float,
@@ -134,6 +175,7 @@ def solve(
     residual = values[:, 7] - values[0, 7] - work
     return {
         "model": "boris-classical/1",
+        "reference": uniform_reference(values, mass, charge, e, b),
         "samples": values.tolist(),
         "max_residual_J": float(np.max(np.abs(residual))),
     }

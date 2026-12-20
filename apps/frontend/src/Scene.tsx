@@ -151,13 +151,11 @@ function Device({ part }: { part: Part }) {
     </group>
   );
 }
+import { trajectoryPoints } from "./trajectory";
 function Trace() {
   const { result, index } = useLab();
   const points = useMemo(
-    () =>
-      result?.samples.map(
-        (row) => [row[1], row[2], row[3]] as [number, number, number],
-      ),
+    () => result && trajectoryPoints(result.samples),
     [result],
   );
   if (!points) return null;

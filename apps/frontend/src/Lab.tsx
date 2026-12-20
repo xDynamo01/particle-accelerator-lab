@@ -22,7 +22,16 @@ type Data = {
   materials: Record<string, number | null>;
   source: string;
 };
-type Result = { samples: number[][]; max_residual_J: number; model: string };
+type Result = {
+  reference: {
+    max_position_error_m: number;
+    max_velocity_error_m_s: number;
+    initial_force_N: number[];
+  } | null;
+  samples: number[][];
+  max_residual_J: number;
+  model: string;
+};
 type Config = {
   species: string;
   label?: string;
@@ -508,6 +517,18 @@ export function Experiment() {
         Boris clássico · Campos uniformes externos · Sem interação com as peças
         · SI
       </small>
+      {result?.reference && (
+        <small data-testid="accuracy">
+          Solução exata · erro máximo em posição{" "}
+          {result.reference.max_position_error_m.toExponential(3)} m ·
+          velocidade {result.reference.max_velocity_error_m_s.toExponential(3)}{" "}
+          m/s · F₀ (
+          {result.reference.initial_force_N
+            .map((n) => n.toExponential(2))
+            .join(", ")}
+          ) N
+        </small>
+      )}
       {error && <div role="alert">{error}</div>}
       {result && point && (
         <div className="flex items-center gap-2 actions">

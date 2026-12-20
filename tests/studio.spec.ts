@@ -71,6 +71,7 @@ test("scientific workflow", async ({ page }) => {
   await page.getByRole("tab", { name: /telemetria/ }).click();
   await page.getByRole("button", { name: "Simular" }).click();
   await expect(page.getByText(/Resíduo máx/)).toBeVisible();
+  await expect(page.getByTestId("accuracy")).toContainText("erro máximo");
   await page.getByTitle("Parar").click();
   await expect(page.getByLabel("Amostra")).toHaveValue("0");
   await page.screenshot({ path: "test-results/run.png" });
