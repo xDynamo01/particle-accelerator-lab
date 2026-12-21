@@ -36,7 +36,7 @@ def encode(record: dict) -> bytes:
     with h5py.File(stream, "w") as file:
         file.attrs["format"] = "ark-study/1"
         meta = record.copy()
-        for name in ["samples", "density", "phase", "field"]:
+        for name in ["samples", "density", "phase", "field", "potential"]:
             if name in meta:
                 ds = file.create_dataset(
                     name,
@@ -62,15 +62,17 @@ def decode(image: bytes) -> dict:
         }
 
 
-def save(mode: str, data: BaseModel, result: dict) -> dict:
-    identifier = uuid4().hex
+def save(
+    mode: str, data: BaseModel, result: dict, identifier: str | None = None
+) -> dict:
+    identifier = identifier or uuid4().hex
     stamp = datetime.now(UTC).isoformat()
     record = {
         **result,
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.0.1",
+        "app_version": "1.1.0",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -112,7 +114,31 @@ def read(key: str) -> dict:
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
-    if record["mode"] == "sweep":
+    if record["mode"] == "grid":
+        p = record["inputs"]
+        lines += [
+            f"## {p['mode']} · {p['axis']} · parte {p['part']} de {p['parts']}",
+            "Maior pontuação primeiro. Ordem zero indica exclusão.",
+            "|Ponto|Valor|Pontuação|Diagnóstico|Elegível|Ordem local|",
+            "|---|---|---|---|---|---|",
+        ]
+        lines += [
+            "|" + "|".join(f"{x:.9g}" for x in row) + "|" for row in record["samples"]
+        ]
+    elif record["mode"] == "pic":
+        lines += [
+            "## Plasma frio 3D periódico",
+            f"ω/ωp {record['omega']:.7g} · deriva de energia {record['drift']:.5%} · defeito de carga {record['defect']:.4g}",
+            "Fundo iônico fixo. Apenas modo linear eletrostático. Potencial em V com média nula.",
+        ]
+    elif record["mode"] == "network":
+        lines += [
+            "## Rede eletrotérmica",
+            f"Consumo {record['total_W']:.8g} W · resíduo máximo {record['residual_J']:.8g} J",
+            "Barramento ideal DC. Capacidades constantes, contatos lineares e ambiente prescrito.",
+            *[f"- Nó {i + 1} · {value:.8g} K" for i, value in enumerate(end[1:-2])],
+        ]
+    elif record["mode"] == "sweep":
         lines += sweep.summary(record)
     elif record["mode"] == "concept":
         lines += concept.summary(record)
@@ -123,7 +149,7 @@ def report(record: dict) -> bytes:
             f"- Ativas {int(end[1])} · perdidas {int(end[2])}",
             f"- Energia cinética ativa {end[3]:.8g} J",
             "",
-            "Sem colisões ou campo coletivo. Perdas por face na ordem −X, +X, −Y, +Y, −Z, +Z.",
+            f"Fronteira {record['inputs'].get('boundary', 'Absorção')} · espalhamento isotrópico {record['inputs'].get('scattering', 0)} Hz. Sem campo coletivo. Contagens por face na ordem −X, +X, −Y, +Y, −Z, +Z.",
             "",
         ]
         for group in record["species"]:

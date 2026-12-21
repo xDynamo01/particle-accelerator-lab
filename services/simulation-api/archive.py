@@ -72,7 +72,13 @@ def encode(record: dict) -> bytes:
     return stream.getvalue()
 
 
-def save(inputs: dict, experiment: str, result: dict, version: str) -> str:
+def save(
+    inputs: dict,
+    experiment: str,
+    result: dict,
+    version: str,
+    identifier: str | None = None,
+) -> str:
     doc = json.loads(experiment)
     if (
         not isinstance(doc, dict)
@@ -98,7 +104,7 @@ def save(inputs: dict, experiment: str, result: dict, version: str) -> str:
     label = config.get("name") or "Bancada"
     if not isinstance(label, str) or len(label) > 40:
         raise ValueError("Nome inválido")
-    key = uuid4().hex
+    key = identifier or uuid4().hex
     stamp = datetime.now(UTC).isoformat()
     record = {
         **result,
@@ -163,8 +169,7 @@ def read(key: str) -> dict:
         }
 
 
-def convergence(key: str) -> dict:
-    record = read(key)
+def refine(record: dict, checkpoint=None) -> dict:
     if record["convergence"] is not None:
         return record["convergence"]
     inputs = record["inputs"].copy()
@@ -176,7 +181,11 @@ def convergence(key: str) -> dict:
             "steps": inputs["steps"] * factor,
             "dt": inputs["dt"] / factor,
         }
-        output = solve(**refined, windings=ws)
+        output = solve(
+            **refined,
+            windings=ws,
+            checkpoint=checkpoint.child(str(factor)) if checkpoint else None,
+        )
         positions.append(np.array(output["samples"])[::factor, 1:4])
     differences = [
         float(np.linalg.norm(a - b, axis=1).max())
@@ -198,6 +207,13 @@ def convergence(key: str) -> dict:
         "order": order,
         "fine_error_m": estimate,
     }
+    return check
+
+
+def convergence(key: str, check: dict | None = None) -> dict:
+    record = read(key)
+    if check is None:
+        check = refine(record)
     record["convergence"] = check
     with database().begin() as c:
         c.execute(

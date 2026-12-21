@@ -5,3 +5,7 @@ M0 contratos, API e teste real de integração → M1 painéis e câmera → M2 
 
 
 Na versão 1.0.0, M12 e M13 compartilham um balanço estacionário com entrada externa e incerteza explícita. A distribuição M14 e os controles M15 estão documentados em DESKTOP.md e TESTING.md. O domínio de cada modelo consta de KNOWN_LIMITATIONS.md.
+
+
+## Revisão posterior aos marcos
+A 1.1.0 segue a lista de pendências da revisão anterior. Consulte REVISAO-1.1.0.md para os critérios executados e os limites científicos e de distribuição.

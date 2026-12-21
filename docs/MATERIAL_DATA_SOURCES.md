@@ -8,3 +8,7 @@ Para ⁴He⁺, somar a massa do elétron à da alfa e subtrair 54,417760 eV/c².
 Calor específico a pressão constante do cobre sólido pelo [NIST WebBook, Chase 1998](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440508&Mask=2), 298–1358 K. Para t = T/1000, Cp = (A + Bt + Ct² + Dt³ + E/t²)/0,063546 em J/(kg·K). Coeficientes em science.py. O domínio do ajuste não certifica operação. Nenhuma extrapolação. Densidade nominal independente dessa curva.
 
 Materiais hipotéticos admitem densidade e Cp linear entre dois pares (K, J/kg/K), sem extrapolação. Espécies hipotéticas aceitam massa e carga sem hipótese de estabilidade. Catálogos locais guardam até 100 nomes de cada tipo, substituindo o mesmo nome. A seleção é copiada no arquivo, sem vínculo mutável com a biblioteca. Nenhuma outra propriedade fica implícita.
+
+
+## Rede térmica
+Usamos o primeiro intervalo sólido da equação de Shomate do NIST Chemistry WebBook a partir de 298 K. As fichas consultadas são [cobre](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440508&Mask=2) até 1358 K, [alumínio](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7429905&Mask=2) até 933 K, [ferro](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7439896&Mask=2) até 700 K, [níquel](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440020&Mask=2) até 600 K e [tungstênio](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7440337&Mask=2) até 1900 K. A conversão para J/kg/K divide o valor molar pela massa molar em kg/mol. A capacidade calculada com a temperatura inicial permanece fixa. Isso limita a precisão em grandes excursões térmicas.

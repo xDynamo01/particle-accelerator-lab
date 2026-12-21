@@ -23,7 +23,7 @@ try {
   await page.getByRole("tab", { name: /telemetria/ }).click();
   await page.getByLabel("Solver", { exact: true }).selectOption("rk4");
   const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith("/api/v1/run")),
+    page.waitForResponse((r) => r.url().includes("/api/v1/runs/")),
     page.getByRole("button", { name: "Simular" }).click(),
   ]);
   expect(response.ok()).toBeTruthy();
@@ -42,9 +42,16 @@ try {
   await page.getByTitle("Inspecionar montagem").click();
   await page.getByTitle("Restaurar câmera").click();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: ".release/desktop101.png" });
+  await page.screenshot({ path: ".release/desktop110.png" });
   const mode = page.getByLabel("Ambiente", { exact: true });
-  for (const name of ["ensemble", "plasma", "energy", "concept", "sweep"]) {
+  for (const name of [
+    "ensemble",
+    "plasma",
+    "energy",
+    "concept",
+    "sweep",
+    "pic",
+  ]) {
     await mode.selectOption(name);
     await page.getByText("Executar estudo").click();
     await expect(page.getByText("Relatório")).toBeVisible({ timeout: 16000 });
@@ -52,6 +59,7 @@ try {
     expect((await page.request.get(url + href)).ok()).toBeTruthy();
     if (name === "concept")
       await page.screenshot({ path: ".release/concept.png" });
+    if (name === "pic") await expect(page.locator("canvas")).toHaveCount(2);
     console.log(name, "OK");
   }
   expect(

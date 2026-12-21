@@ -233,6 +233,8 @@ export function Scrub({
   );
 }
 type Ensemble = Data & {
+  cloud?: number[][][][];
+  divergence_rad?: (number | null)[];
   density: number[][][];
   peak: number;
   species: {
@@ -240,11 +242,70 @@ type Ensemble = Data & {
     initial: number;
     remaining: number;
     faces: number[];
+    detections?: number[][];
+    scattered_steps?: number;
     max_work_error_J: number;
   }[];
 };
+function Cloud({
+  data,
+  index,
+  energy,
+}: {
+  data: Ensemble;
+  index: number;
+  energy: boolean;
+}) {
+  const groups = data.cloud!.map((g) => g[index] ?? []),
+    peak = Math.max(0, ...groups.flat().map((p) => p[3])),
+    h = Number(data.inputs.half);
+  return (
+    <div>
+      <svg
+        viewBox="-100 -100 200 200"
+        style={{ width: "100%", height: 210, background: "#05121e" }}
+        aria-label="Projeção XY"
+      >
+        <rect
+          x="-100"
+          y="-100"
+          width="200"
+          height="200"
+          fill="none"
+          stroke="#375977"
+        />
+        {groups.map((g, j) =>
+          g.map(([x, y, , k], i) => (
+            <circle
+              key={j + "-" + i}
+              cx={(100 * x) / h}
+              cy={(-100 * y) / h}
+              r="1.5"
+              fill={
+                energy
+                  ? "hsl(" + (195 - (165 * k) / (peak || 1)) + " 85% 63%)"
+                  : j
+                    ? "#ffbd60"
+                    : "#41d6e6"
+              }
+            />
+          )),
+        )}
+      </svg>
+      <small>
+        XY ±{h} m · até 128 ativas por espécie ·{" "}
+        {energy
+          ? "azul 0 a laranja " + fmt(peak) + " J"
+          : data.species
+              .map((s, i) => (i ? "laranja " : "ciano ") + s.name)
+              .join(" · ")}
+      </small>
+    </div>
+  );
+}
 function EnsembleView({ result: r }: { result: Ensemble }) {
   const [index, frame] = useState(r.samples.length - 1);
+  const [color, paint] = useState("Espécie");
   const row = r.samples[index],
     size = Number(r.inputs.half);
   return (
@@ -266,6 +327,31 @@ function EnsembleView({ result: r }: { result: Ensemble }) {
       <div className="study-grid">
         <div>
           <h3>Densidade projetada · XY</h3>
+          {r.cloud && (
+            <>
+              <label>
+                Camada{" "}
+                <select
+                  aria-label="Camada de partículas"
+                  value={color}
+                  onChange={(e) => paint(e.target.value)}
+                >
+                  {["Espécie", "Energia", "Densidade"].map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+              <small>
+                Divergência RMS ±X ·{" "}
+                {r.divergence_rad?.[index] == null
+                  ? "indefinida"
+                  : fmt(Number(r.divergence_rad[index])) + " rad"}
+              </small>
+            </>
+          )}
+          {r.cloud && color !== "Densidade" && (
+            <Cloud data={r} index={index} energy={color === "Energia"} />
+          )}
           <Heat
             matrix={r.density[index]}
             peak={r.peak}
@@ -291,7 +377,9 @@ function EnsembleView({ result: r }: { result: Ensemble }) {
           />
         </div>
       </div>
-      <h3>Perdas acumuladas por face · quadro final</h3>
+      <h3>
+        Contagens por face · {r.inputs.boundary ?? "Absorção"} · quadro final
+      </h3>
       <table>
         <thead>
           <tr>
@@ -326,23 +414,58 @@ function EnsembleView({ result: r }: { result: Ensemble }) {
         </tbody>
       </table>
       <small>
-        Caixa absorvente centrada na origem. O resíduo é medido por partícula
-        sobrevivente nos quadros registrados. As perdas retiram energia da
-        população ativa.
+        Caixa centrada na origem. O resíduo é medido por partícula sobrevivente
+        nos quadros registrados. As perdas retiram energia da população ativa.
+        Eventos de espalhamento registrados em{" "}
+        {r.species.reduce((a, g) => a + (g.scattered_steps ?? 0), 0)} passos de
+        partícula.
       </small>
+      {r.inputs.boundary === "Detector" &&
+        r.species.map((g) => (
+          <details key={g.name}>
+            <summary>Detecções · {g.name} · até 128 por espécie</summary>
+            <table>
+              <thead>
+                <tr>
+                  {["Tempo · s", "Face", "X · m", "Y · m", "Z · m"].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {g.detections?.map(([t, f, x, y, z], i) => (
+                  <tr key={i}>
+                    <td>{fmt(t)}</td>
+                    <td>{["−X", "+X", "−Y", "+Y", "−Z", "+Z"][f]}</td>
+                    <td>{fmt(x)}</td>
+                    <td>{fmt(y)}</td>
+                    <td>{fmt(z)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        ))}
     </>
   );
 }
 const ensemble: Spec = {
   title: "Conjunto de partículas",
   blurb:
-    "Boris clássico · campos uniformes próprios deste estudo. Sem colisões, carga espacial ou influência das peças 3D.",
+    "Boris clássico · campos uniformes próprios deste estudo. Espalhamento elástico isotrópico opcional. Sem carga espacial ou influência das peças 3D.",
   fields: [
     ["first", "Espécie A", "e−"],
     ["second", "Espécie B", "p+ / H+"],
     ["fraction", "Fração de B · 0–1", 0.35],
     ["count", "Partículas", 2048],
     ["seed", "Semente", 42],
+    [
+      "boundary",
+      "Fronteira · reflexão requer E = B = 0",
+      "Absorção",
+      ["Absorção", "Reflexão", "Detector"],
+    ],
+    ["scattering", "Espalhamento · Hz", 0],
     ["workers", "Threads", 1, [1, 2]],
     ["speed", "Velocidade X · m/s", 300000],
     ["spread", "σ velocidade · m/s", 45000],
@@ -811,7 +934,117 @@ const sweep: Spec = {
     );
   },
 };
+import Isosurface from "./Isosurface";
+type Pic = Data & {
+  potential: number[][][][];
+  indices: number[];
+  omega: number;
+  wp: number;
+  defect: number;
+  drift: number;
+};
+function Plasma3D({ r }: { r: Pic }) {
+  const [frame, setFrame] = useState(0),
+    [level, setLevel] = useState(0),
+    [z, setZ] = useState(0);
+  const volume = r.potential[frame],
+    index = r.indices[frame],
+    n = volume.length;
+  const plane = volume.map((_, j) => volume.map((slice) => slice[j][z]));
+  const peak = r.samples[index][3];
+  return (
+    <>
+      <div className="metrics">
+        <div>
+          ω/ωp · ref. 1<b>{fmt(r.omega, 5)}</b>
+        </div>
+        <div>
+          Erro relativo<b>{fmt(Math.abs(1 - r.omega) * 100)}%</b>
+        </div>
+        <div>
+          Deriva de energia<b>{fmt(100 * r.drift)}%</b>
+        </div>
+        <div>
+          Defeito de carga<b>{fmt(r.defect)}</b>
+        </div>
+      </div>
+      <div className="limits">
+        Malha periódica com uma macropartícula por célula no início.{" "}
+        {Math.abs(1 - r.omega) > 0.055 || r.drift > 0.02
+          ? "Resolução insuficiente para erro de frequência ≤ 5,5% e deriva ≤ 2%. Refine a grade."
+          : "Dentro dos limites de demonstração."}{" "}
+        Lado {r.inputs.length} m · potencial médio nulo.
+      </div>
+      <Scrub index={frame} set={setFrame} total={r.indices.length - 1} />
+      <div className="study-grid">
+        <div>
+          <h3>Potencial · XY</h3>
+          <Heat
+            matrix={plane}
+            peak={peak}
+            min={-peak}
+            unit="V"
+            x="X · m"
+            y="Y · m"
+          />
+          <label>
+            Z · {fmt((z * Number(r.inputs.length)) / n)} m{" "}
+            <input
+              type="range"
+              min={0}
+              max={n - 1}
+              value={z}
+              onChange={(e) => setZ(e.target.valueAsNumber)}
+            />
+          </label>
+        </div>
+        <div>
+          <h3>Equipotencial · {fmt(level * peak)} V</h3>
+          <Isosurface volume={volume} level={level * peak} />
+          <label>
+            Nível relativo{" "}
+            <input
+              type="range"
+              min={-0.95}
+              max={0.95}
+              step=".01"
+              value={level}
+              onChange={(e) => setLevel(e.target.valueAsNumber)}
+            />
+          </label>
+        </div>
+        <Plot
+          series={r.samples}
+          column={2}
+          cursor={r.samples[index][0]}
+          title="Amplitude do modo · normalizada"
+        />
+        <Plot
+          series={r.samples}
+          column={4}
+          cursor={r.samples[index][0]}
+          title="Energia total · J/m³"
+        />
+      </div>
+    </>
+  );
+}
+const pic: Spec = {
+  title: "Plasma 3D · PIC eletrostático",
+  blurb:
+    "Oscilação fria periódica · íons imóveis e elétrons sem colisões. Sem magnetização ou reações.",
+  fields: [
+    ["cells", "Células por eixo", 16, [8, 12, 16]],
+    ["wave", "Modo", "XYZ", ["X", "XYZ"]],
+    ["density", "Densidade · m⁻³", 1e10],
+    ["length", "Lado · m", 0.01],
+    ["amplitude", "Perturbação", 0.01],
+    ["dt", "Passo · ωp Δt", 0.08],
+  ],
+  render: (d) => <Plasma3D r={d as Pic} />,
+};
 const specs: Record<string, Spec> = {
+  pic,
   sweep,
   ensemble,
   plasma,
@@ -893,6 +1126,8 @@ function indicators(mode: string, d: Data): Record<string, number | undefined> {
     return {
       ...metrics,
       "Partículas perdidas": last[2],
+      "Divergência RMS · rad":
+        (d as Ensemble).divergence_rad?.at(-1) ?? undefined,
       "Energia cinética final · J": last[3],
       "Dispersão espacial RMS · m": last[1] ? last[7] : undefined,
     };
@@ -904,6 +1139,15 @@ function indicators(mode: string, d: Data): Record<string, number | undefined> {
       "Amortecimento normalizado": r.gamma,
       "Desvio de massa": r.mass_error,
       "Erro do ajuste": r.fit_error,
+    };
+  }
+  if (mode === "pic") {
+    const r = d as Pic;
+    return {
+      ...metrics,
+      "ω/ωp": r.omega,
+      "Deriva energética": r.drift,
+      "Defeito de carga": r.defect,
     };
   }
   const best = d.samples.find((x) => x[10] === 1);

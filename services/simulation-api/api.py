@@ -3,7 +3,11 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 import archive
+import coupled
+import grid
 import jobs
+import monitor
+import projects
 import studies
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse, Response
@@ -15,12 +19,15 @@ from science import catalog, density, heat_capacity, solve
 
 @asynccontextmanager
 async def lifespan(app):
+    jobs.restore()
     yield
     jobs.stop()
 
 
-app = FastAPI(title="A.R.K.", version="1.0.1", lifespan=lifespan)
+app = FastAPI(title="A.R.K.", version="1.1.0", lifespan=lifespan)
 app.include_router(jobs.router)
+app.include_router(grid.router)
+app.include_router(projects.router)
 app.include_router(studies.router)
 
 
@@ -30,6 +37,27 @@ async def corrupt_file(request, exc):
         status_code=409,
         content={"detail": "Registro HDF5 ilegível. Restaure uma cópia de segurança."},
     )
+
+
+@app.get("/api/v1/gpu")
+def gpu_snapshot() -> list:
+    return monitor.gpu()
+
+
+@app.get("/api/v1/capacity")
+def material_capacity(name: str, temperature_K: float) -> dict:
+    try:
+        return coupled.capacity(name, temperature_K)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/v1/network")
+def network(data: coupled.Network) -> dict:
+    try:
+        return studies.save("network", data, coupled.simulate(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 class Health(BaseModel):
@@ -146,6 +174,9 @@ class Run(Assembly):
     magnetic: Vec
     dt: float = Field(ge=1e-20, le=1)
     steps: int = Field(ge=1, le=3000)
+
+
+jobs.models["run"] = Run
 
 
 @app.post("/api/v1/run")

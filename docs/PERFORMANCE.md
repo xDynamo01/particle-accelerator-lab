@@ -11,3 +11,6 @@ M9 usa NumPy vetorizado e opcionalmente uma thread por espécie. O sorteio prece
 O M10 limita o problema a 64 × 256 células, 960 passos e 25 quadros da distribuição. O M11 calcula 301 instantes e os eventos do armazenamento. O pacote principal na versão 0.11.0 tem 1056 kB (292 kB gzip). O aviso de tamanho do Vite permanece.
 
 Na 1.0.1, a interface usa o serviço de fila para estudos M9 a M13. Ver ADR/002-jobs.md. O tempo apresentado refere-se ao cálculo. A inicialização do processo e a persistência podem dominar a duração de execuções curtas. O canvas permanece sob demanda, exceto durante a gravação. O conteúdo de até um minuto de WebM fica em memória até o download.
+
+
+Na 1.1.0 o Vite separa o núcleo do Three.js e o renderizador. O maior arquivo JavaScript mediu 422 kB minificado nesta compilação. A divisão reduz o tamanho do arquivo principal e mantém o custo de carregar o renderizador quando a cena é aberta. O monitor mostra o pico de memória amostrado no filho e os contadores da GPU do sistema disponíveis no Windows. Os valores de GPU incluem outros aplicativos.

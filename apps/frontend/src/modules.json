@@ -1,0 +1,352 @@
+{
+  "sphere": {
+    "name": "Câmara esférica",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "customChamber": {
+    "name": "Câmara paramétrica",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "support": {
+    "name": "Suporte",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "flange": {
+    "name": "Flange de vácuo",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "port": {
+    "name": "Porta de diagnóstico",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "connector": {
+    "name": "Conector modular",
+    "group": "Estruturas",
+    "length": 0.54,
+    "r": 0.32,
+    "color": "#96abbd"
+  },
+  "dc": {
+    "name": "Fonte CC",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "ac": {
+    "name": "Fonte CA",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "capacitor": {
+    "name": "Capacitor",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "inductor": {
+    "name": "Indutor",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "resistor": {
+    "name": "Resistor",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "switcher": {
+    "name": "Interruptor",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "pulse": {
+    "name": "Fonte pulsada",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "pfn": {
+    "name": "Rede formadora de pulsos",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "load": {
+    "name": "Carga elétrica",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "battery": {
+    "name": "Armazenamento elétrico",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "terminal": {
+    "name": "Terminal de medição",
+    "group": "Elétricos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#61aee6"
+  },
+  "permanent": {
+    "name": "Ímã permanente",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "pair": {
+    "name": "Par Helmholtz",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "mirror": {
+    "name": "Espelho magnético",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "toroidal": {
+    "name": "Bobina toroidal",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "quad": {
+    "name": "Quadrupolo",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "super": {
+    "name": "Bobina ideal",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "freeLoop": {
+    "name": "Espira paramétrica",
+    "group": "Magnéticos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#ffab68"
+  },
+  "beam": {
+    "name": "Emissor de feixe",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "transport": {
+    "name": "Transporte",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "accelerator": {
+    "name": "Região de aceleração",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "steer": {
+    "name": "Deflexão magnética",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "target": {
+    "name": "Alvo",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "dump": {
+    "name": "Absorvedor",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "monitor": {
+    "name": "Monitor de perfil",
+    "group": "Partículas",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#859ae8"
+  },
+  "heater": {
+    "name": "Fonte térmica",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "sink": {
+    "name": "Dissipador",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "exchanger": {
+    "name": "Trocador de calor",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "channel": {
+    "name": "Canal de refrigeração",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "insulation": {
+    "name": "Isolamento",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "pump": {
+    "name": "Bomba",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "turbine": {
+    "name": "Turbina",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "generator": {
+    "name": "Gerador",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "thermalStore": {
+    "name": "Armazenamento térmico",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "blanket": {
+    "name": "Manto absorvedor",
+    "group": "Térmicos",
+    "length": 0.6,
+    "r": 0.32,
+    "color": "#f48d70"
+  },
+  "fieldProbe": {
+    "name": "Sonda de campo",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "tempProbe": {
+    "name": "Termômetro",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "energyMeter": {
+    "name": "Medidor de energia",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "amp": {
+    "name": "Amperímetro",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "volt": {
+    "name": "Voltímetro",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "counter": {
+    "name": "Contador de partículas",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "track": {
+    "name": "Detector de trajetória",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "watt": {
+    "name": "Wattímetro",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  },
+  "scope": {
+    "name": "Osciloscópio",
+    "group": "Diagnóstico",
+    "length": 0.26,
+    "r": 0.16,
+    "color": "#43cfb0"
+  }
+}

@@ -22,3 +22,32 @@ def test_jobs(study_db):
     assert status["state"] == "done" and status["peak_mb"] > 0
     assert len(request("GET", "studies?mode=concept").json()) == 1
     assert request("GET", "studies/" + status["result"]).json()["runtime_s"] > 0
+
+
+def test_resume(study_db):
+    from journal import Snapshot
+    from science import solve
+    from test_presets import inputs
+
+    params = inputs(1)
+    params.pop("coils")
+    snap = Snapshot("a" * 32)
+    result = solve(**params, checkpoint=snap)
+    assert len(snap.load()) > 0
+    assert solve(**params, checkpoint=snap)["samples"] == result["samples"]
+
+
+def test_reboot(study_db):
+    import jobs
+    import journal
+    from concept import Concept
+
+    job = {"mode": "concept", "id": "b" * 32, "state": "paused", "peak_mb": 0}
+    journal.write(job, Concept(heat=0))
+    jobs.restore()
+    for _ in range(150):
+        status = jobs.status(job["id"])
+        if status["state"] == "done":
+            break
+        time.sleep(0.1)
+    assert status["state"] == "done" and status["resumed"]

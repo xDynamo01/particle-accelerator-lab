@@ -14,3 +14,9 @@ M9 verifica determinismo com a mesma semente, histograma integrado, perdas por f
 
 ## Revisão 1.0.1
 O teste test_rk4_order_and_compatibility usa o modelo de órbita circular do catálogo de experimentos. Exige erro máximo de posição abaixo de 10⁻⁶ m, ordem entre 3,9 e 4,1 no refinamento e rejeição de bobinas com corrente. O teste test_heat_axis verifica a saída líquida com Q em três pontos, captura 0,8, conversão 0,3 e 500 W de consumo por enrolamento, mais 3.000 W de cargas externas. O teste de ranking compara o mínimo amostrado ao caso independente de grade. Não se infere produção nuclear. Os limites estão em KNOWN_LIMITATIONS.md.
+
+
+## Versão 1.1.0
+A solução manufaturada de Poisson verifica o potencial e as três derivadas com tolerância absoluta de 10⁻¹² no teste. Para os modos X e XYZ o erro de frequência decresce de 8 a 12 e a 16 células por eixo. Na grade fina o teste exige erro abaixo de 2% em X e 5,5% em XYZ, deriva de energia abaixo de 2% e defeito de carga abaixo de 10⁻¹². No caso XYZ em 16 células ω/ωp medido foi aproximadamente 0,94982 e a deriva foi de 1,43%. A aproximação mais grosseira não satisfaz esses limites.
+
+Na rede de dois nós de 100 J/K a 300 K, uma carga de 2 Ω a 10 V fornece 50 W. Em 10 s sem resfriamento externo a soma das temperaturas chega a 605 K, com resíduo máximo inferior a 10⁻⁷ J. O caso de espalhamento preserva energia cinética com tolerância relativa de 10⁻¹² na ausência de campos e perdas.

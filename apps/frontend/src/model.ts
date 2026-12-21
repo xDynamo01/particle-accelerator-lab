@@ -1,5 +1,6 @@
 import { recipeOK, type Recipe } from "./Library";
 import { create } from "zustand";
+import modules from "./modules.json";
 export const catalog = {
   arc: {
     name: "Câmara curva",
@@ -64,6 +65,7 @@ export const catalog = {
     r: 0.46,
     color: "#4dd4bb",
   },
+  ...modules,
 };
 export type Kind = keyof typeof catalog;
 export type Vec = [number, number, number];
@@ -91,7 +93,28 @@ export function validShape(kind: Kind, g?: Shape) {
     (kind === "arc" || g.arc === 360)
   );
 }
+export type Port = {
+  link: string;
+  conductance: number;
+  cooling: number;
+  resistance: number;
+  heat: number;
+  capacity: number;
+  mass: number;
+};
+export const portDefaults: Port = {
+  link: "",
+  conductance: 0,
+  cooling: 0,
+  resistance: 0,
+  heat: 0,
+  capacity: 100,
+  mass: 0,
+};
+export const modular = (kind: Kind) => Object.hasOwn(modules, kind);
 export type Part = {
+  parent?: string;
+  node?: Port;
   shape?: Shape;
   id: string;
   kind: Kind;
@@ -106,6 +129,14 @@ export type Part = {
 };
 export const make = (kind: Kind, x: number): Part => ({
   kind,
+  node: modular(kind)
+    ? {
+        ...portDefaults,
+        resistance: ["load", "resistor"].includes(kind) ? 10 : 0,
+        cooling: ["sink", "channel", "exchanger"].includes(kind) ? 2 : 0,
+        heat: kind === "heater" ? 5 : 0,
+      }
+    : undefined,
   id: crypto.randomUUID(),
   p: [x, 0, 0],
   a: [0, 0, 0],
@@ -170,6 +201,7 @@ export function parse(raw: string) {
         valid(p.a) &&
         valid(p.p),
     ) ||
+    !validGroups(doc.parts) ||
     ambiguous(doc.parts) ||
     new Set(doc.parts.map((p: Part) => p.id)).size !== doc.parts.length
   )
@@ -187,9 +219,9 @@ function port(part: Part, side: number) {
   );
 }
 export const inlet = (p: Part) =>
-  !curved(p.kind) && !["source", "loop"].includes(p.kind);
+  !modular(p.kind) && !curved(p.kind) && !["source", "loop"].includes(p.kind);
 export const outlet = (p: Part) =>
-  !curved(p.kind) && !["detector", "loop"].includes(p.kind);
+  !modular(p.kind) && !curved(p.kind) && !["detector", "loop"].includes(p.kind);
 export function linked(a: Part, b: Part) {
   return (
     a.id !== b.id &&
@@ -226,6 +258,28 @@ export function attach(a: Part, b: Part, parts: Part[]) {
   )
     throw Error("Conexão ambígua");
   return next;
+}
+export function validGroups(parts: Part[]) {
+  const ids = new Map(parts.map((p) => [p.id, p]));
+  return parts.every((p) => {
+    let current = p;
+    const seen = new Set<string>();
+    while (current.parent !== undefined) {
+      if (seen.has(current.id) || !ids.has(current.parent)) return false;
+      seen.add(current.id);
+      current = ids.get(current.parent)!;
+    }
+    const node = p.node;
+    return (
+      node === undefined ||
+      (!!node &&
+        typeof node.link === "string" &&
+        (!node.link || (node.link !== p.id && !!ids.get(node.link)?.node)) &&
+        Object.keys(portDefaults).every(
+          (k) => k === "link" || Number.isFinite(node[k as keyof Port]),
+        ))
+    );
+  });
 }
 export function moveAlong(
   part: Part,

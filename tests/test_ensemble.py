@@ -71,3 +71,23 @@ def test_archive(study_db):
         assert file["density"].shape == (41, 40, 40)
         np.testing.assert_array_equal(file["samples"][:], record["samples"])
     assert len(request("GET", path + "/export/csv").text.splitlines()) == 42
+
+
+def test_box():
+    base = {
+        "count": 2,
+        "speed": 1e6,
+        "spread": 0.0,
+        "width": 0.0,
+        "magnetic": 0.0,
+        "fraction": 0.5,
+        "steps": 250,
+    }
+    det = simulate(example(**base, boundary="Detector"))
+    for sp, cloud in zip(det["species"], det["cloud"], strict=True):
+        assert sp["detections"][0] == pytest.approx([1e-6, 1, 1, 0, 0])
+        assert len(cloud) == len(det["samples"]) == len(det["divergence_rad"])
+    ref = simulate(example(**base, boundary="Reflexão"))
+    assert ref["samples"][-1][4] == pytest.approx(-0.5)
+    assert ref["samples"][0][3] == ref["samples"][-1][3]
+    assert ref["samples"][-1][1] == 2

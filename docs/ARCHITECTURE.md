@@ -11,3 +11,7 @@ Studies.tsx é carregado sob demanda pelo seletor de ambiente. studies.py valida
 
 ## Balanço e distribuição
 concept.py usa o campo em segmentos de paths.py e um balanço estacionário separado do modelo transitório. sweep.py reusa o cálculo por unidade de corrente e classifica os candidatos sujeitos às restrições. O controlador em apps/desktop inicia a mesma aplicação ASGI com recursos estáticos e banco do perfil. Consulte CONCEPT.md e DESKTOP.md.
+
+
+## 1.1.0
+A montagem serializa a hierarquia lógica e portas térmicas com identificadores estáveis. Network converte nós ativos em uma entrada de coupled.py. A interface não deduz ligações elétricas pelos encaixes. A fila executa os cálculos em processos isolados e grava resultados em archive ou studies. journal persiste a fila e os pontos de recuperação. projects mantém documentos com controle de revisão. grid reparte os índices por resto da divisão e classifica os resultados localmente ou após a união dos arquivos. O servidor continua em loopback.

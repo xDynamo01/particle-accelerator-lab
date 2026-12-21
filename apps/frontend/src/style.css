@@ -527,3 +527,39 @@ article nav button {
   padding: 6px;
   pointer-events: none;
 }
+
+.network {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 22px;
+  padding: 12px 18px;
+  font-size: 12px;
+}
+.network fieldset,
+.network label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.network fieldset {
+  flex-direction: column;
+  align-items: stretch;
+}
+.network input[type="number"] {
+  width: 108px;
+}
+.network a,
+.network strong,
+.jog summary {
+  color: var(--cyan);
+}
+.network [role="alert"] {
+  color: #f5a982;
+}
+aside details.jog {
+  padding: 0 12px;
+}
+.jog select {
+  min-width: 0;
+}

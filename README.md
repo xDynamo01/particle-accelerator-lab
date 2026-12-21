@@ -1,6 +1,10 @@
 # A.R.K. Research Studio
 
-## Versão portátil 1.0.1 para Windows x64
+## Novidades da versão 1.1.0
+
+Na bancada, habilite os nós nas propriedades dos componentes e use a aba Rede para calcular o aquecimento. Em Ambiente, use Projetos para reunir experimentos, Console para acompanhar a fila e Validação científica para inspecionar os resultados de referência. O plasma 3D tem domínio periódico próprio. Grades de parâmetros parte de um estudo salvo e aceita dividir a execução entre perfis por arquivos JSON. Veja [a revisão e os limites dos modelos](docs/REVISAO-1.1.0.md).
+
+## Versão portátil 1.1.0 para Windows x64
 Extraia todo o ZIP e abra ARK.exe. Mantenha a janela de controle aberta. O navegador padrão precisa de WebGL 2. Consulte LEIA-ME.txt e docs/DESKTOP.md para dados, atualização e reconstrução. Na versão portátil, pule as instruções de desenvolvimento e use a bancada já aberta.
 
 ## Desenvolvimento

@@ -11,6 +11,7 @@ import {
 import { Download, RefreshCw } from "lucide-react";
 import { parse, useScene } from "./model";
 import { loadExperiment, useLab, type Result } from "./Lab";
+import { task } from "./tasks";
 type Row = { id: string; label: string; created: string };
 type Check = {
   steps: number[];
@@ -145,7 +146,7 @@ export default function Analysis({ restore }: { restore: () => void }) {
     wait(true);
     fail("");
     try {
-      const cv = await request("/" + a.id + "/convergence", true);
+      const cv = (await task("refine", { key: a.id })).convergence;
       show((current) =>
         current.map((r) => (r.id === a.id ? { ...r, convergence: cv } : r)),
       );

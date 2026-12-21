@@ -150,6 +150,7 @@ def solve(
     steps: int,
     windings: Windings | None = None,
     method: str = "boris",
+    checkpoint=None,
 ) -> dict:
     """Symmetric drift–Boris kick–drift. Full-step position and velocity."""
     x = np.array(position, dtype=float)
@@ -166,11 +167,19 @@ def solve(
     def acceleration(speed):
         return lorentz(charge, speed, e, b) / mass
 
-    samples = []
-    for i in range(steps + 1):
+    samples = checkpoint.load() if checkpoint else []
+    offset = len(samples)
+    if offset:
+        last = samples.pop()
+        x = np.array(last[1:4], dtype=float)
+        v = np.array(last[4:7], dtype=float)
+        offset -= 1
+    for i in range(offset, steps + 1):
         if np.linalg.norm(v) >= 0.01 * const.c:
             raise ValueError("Velocidade fora do domínio clássico adotado (< 0,01 c).")
         samples.append([i * dt, *x, *v, 0.5 * mass * (v @ v)])
+        if checkpoint and i > offset and i % 100 == 0:
+            checkpoint.save(samples)
         if i == steps:
             break
         local = b

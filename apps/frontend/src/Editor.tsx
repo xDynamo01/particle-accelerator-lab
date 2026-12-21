@@ -143,7 +143,16 @@ export function Edit({ part }: { part: Part }) {
           title="Remover"
           onClick={() =>
             commit(
-              parts.filter((p) => p.id !== part.id),
+              parts
+                .filter((p) => p.id !== part.id)
+                .map((p) => ({
+                  ...p,
+                  parent: p.parent === part.id ? undefined : p.parent,
+                  node:
+                    p.node?.link === part.id
+                      ? { ...p.node, link: "", conductance: 0 }
+                      : p.node,
+                })),
               "",
             )
           }

@@ -1,4 +1,10 @@
 # Histórico
+
+## 1.1.0
+
+Ampliamos a biblioteca e acrescentamos rede eletrotérmica, projetos, importação de séries, console e painel científico. A fila agora persiste no disco. O conjunto de partículas ganhou fronteiras, espalhamento opcional e divergência. Novos ambientes executam PIC 3D e grades particionadas. Consulte REVISAO-1.1.0.md.
+
+## Histórico dos marcos
 M0 aprovado localmente no Windows. Pytest, Vitest, Playwright com API real, Ruff, mypy, ESLint e build passaram. Corrigidas incompatibilidade do navegador de teste e pasta de tipos inicialmente vazia. CI configurada, ainda sem execução remota.
 M1 aprovado. Bancada com painéis redimensionáveis, pesquisa, câmera orbital, seleção e layout persistente. Dois testes Playwright passaram após separar carregamento da cena (primeiro teste excedeu 30 s). Build alertou sobre tamanho do pacote 3D.
 

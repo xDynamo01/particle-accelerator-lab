@@ -32,3 +32,11 @@ POST /api/v1/studies/concept recebe pelo menos {"heat":40000}. O campo source re
 POST /api/v1/run admite method igual a boris ou rk4. O padrão continua boris. runtime_s registra tempo do solver. POST /api/v1/jobs/{mode} aceita os parâmetros do estudo e devolve 202 com id. GET /api/v1/jobs/{id} retorna state, peak_mb em MiB e, se aplicável, result com o identificador do estudo ou error. Estados possíveis são queued, running, saving, done, failed e cancelled. DELETE na mesma URL cancela antes de saving. Consulte o estado retornado. Respostas 422 indicam formato ou limites inválidos, 429 indica oito tarefas ativas e 404 indica identificador expirado ou desconhecido. O último histórico de tarefas retém até cem entradas em memória. A coleção de resultados continua no SQLite.
 
 A varredura ark-grid/2 aceita parameter igual a Corrente · A ou Calor · W. No segundo caso current especifica a corrente fixa e a primeira coluna se chama heat_W. heat permanece uma entrada de referência que será substituída pela grade. O leitor mantém compatibilidade com ark-grid/1.
+
+
+## 1.1.0
+GET /api/v1/jobs lista o uso de memória e os estados, inclusive paused durante o encerramento. POST /api/v1/jobs/{mode} também recebe run (inclua experiment), refine (key), network, pic ou grid. Consulte result em runs para run e refine ou studies para os demais. GET /api/v1/gpu consulta o Windows sob demanda.
+
+GET /api/v1/projects retorna id, name e modified. GET /api/v1/projects/{id} devolve o documento. POST /api/v1/projects aceita {"version":2,"name":"Laboratório","entries":[]}. Para atualizar, informe key e revision com o modified recebido. Em caso de 409 recarregue o projeto. POST /api/v1/projects/import/h5 recebe o conteúdo binário e devolve entradas de série sem gravá-las. Limites de 32 MB no arquivo e 16 MB no documento salvo.
+
+POST /api/v1/grid/check valida um plano como {"mode":"concept","base":{"heat":40000},"axis":"current","start":0,"stop":1000,"points":4,"budget":8,"part":1,"parts":2}. Envie cada parte a /api/v1/jobs/grid. POST /api/v1/grid/merge aceita um vetor de objetos com inputs e samples, exige todas as partes distintas e recalcula a classificação. A posição zero indica exclusão. A reunião não verifica a autoria dos resultados.

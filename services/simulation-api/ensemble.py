@@ -1,6 +1,7 @@
-"""Deterministic classical particles, uniform Ex/Bz, absorbing box."""
+"""Deterministic classical particles, uniform Ex/Bz, ideal box."""
 
 from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,6 +24,8 @@ class Ensemble(BaseModel):
     magnetic: float = Field(ge=-10, le=10)
     dt: float = Field(ge=1e-16, le=1)
     steps: int = Field(ge=1, le=1000)
+    scattering: float = Field(default=0, ge=0, le=1e12)
+    boundary: Literal["Absorção", "Reflexão", "Detector"] = "Absorção"
     workers: int = Field(ge=1, le=2)
 
 
@@ -43,6 +46,16 @@ def propagate(
     exits = np.zeros(6, dtype=int)
     records = []
     maps = []
+    cloud = []
+    detections: list[list[float]] = []
+    reflect = data.boundary == "Reflexão"
+    if reflect and (data.electric or data.magnetic):
+        raise ValueError("A reflexão especular requer ambos os campos nulos.")
+    divergence = []
+    if data.scattering * data.dt > 0.1:
+        raise ValueError("Reduza o produto frequência × Δt para ≤ 0,1.")
+    rng = np.random.default_rng([data.seed, sp["Z"], sp["A"], n, 37])
+    hits = 0
     max_residual = 0.0
     initial = x[:, 0].copy()
     energy0 = 0.5 * m * np.sum(v * v, axis=1)
@@ -64,7 +77,18 @@ def propagate(
                 "Velocidade ≥ 0,01 c. Reduza velocidade, dispersão ou campo."
             )
         outside = alive & (np.abs(x) >= half).any(axis=1)
-        if outside.any():
+        if reflect and i:
+            if (np.abs(x - prev) >= 2 * half).any():
+                raise ValueError(
+                    "Reduza o passo para cruzar menos de uma largura da caixa."
+                )
+            for dim in range(3):
+                for sign in (-1, 1):
+                    hit = (sign * x[:, dim] >= half) & (sign * v[:, dim] > 0)
+                    exits[2 * dim + int(sign > 0)] += int(hit.sum())
+                    x[hit, dim] = 2 * sign * half - x[hit, dim]
+                    v[hit, dim] *= -1
+        elif outside.any():
             if i == 0:
                 raise ValueError(
                     "A nuvem inicial ultrapassa a caixa. Reduza σ espacial."
@@ -80,8 +104,35 @@ def propagate(
             axis = fractions.argmin(axis=1)
             sides = 2 * axis + (delta[np.arange(len(axis)), axis] > 0)
             exits += np.bincount(sides, minlength=6)
+            if data.boundary == "Detector" and len(detections) < 128:
+                ids = np.flatnonzero(outside)
+                for j in range(min(len(axis), 128 - len(detections))):
+                    f = fractions[j, axis[j]]
+                    detections.append(
+                        [
+                            float((i - 1 + f) * data.dt),
+                            int(sides[j]),
+                            *(prev[ids[j]] + delta[j] * f).tolist(),
+                        ]
+                    )
             alive[outside] = False
+        if i and data.scattering:
+            hit = alive & (rng.random(n) < -np.expm1(-data.scattering * data.dt))
+            count = int(hit.sum())
+            hits += count
+            if count:
+                direction = rng.normal(size=(count, 3))
+                v[hit] = (
+                    direction
+                    * np.sqrt(speed2[hit, None])
+                    / np.linalg.norm(direction, axis=1)[:, None]
+                )
         if i in frames:
+            vel = v[alive & (speed2 > 0)]
+            theta = np.arctan2(np.linalg.norm(vel[:, 1:], axis=1), np.abs(vel[:, 0]))
+            divergence.append([float(theta @ theta), len(theta)])
+            idx = np.flatnonzero(alive)[:128]
+            cloud.append(np.column_stack((x[idx], 0.5 * m * speed2[idx])).tolist())
             pos = x[alive]
             energy = 0.5 * m * speed2[alive]
             residual = (
@@ -100,11 +151,17 @@ def propagate(
             )
         if not alive.any():
             for _ in frames[frames > i]:
+                cloud.append([])
+                divergence.append([0, 0])
                 records.append([0] * 6)
                 maps.append(np.zeros((40, 40)))
             break
     return {
         "records": np.array(records),
+        "cloud": cloud,
+        "detections": detections,
+        "divergence": divergence,
+        "hits": hits,
         "maps": np.array(maps),
         "faces": exits.tolist(),
         "max_work_error_J": max_residual,
@@ -147,12 +204,15 @@ def simulate(data: Ensemble) -> dict:
         results = list(map(compute, jobs))
     aggregate = np.sum([r["records"] for r in results], axis=0)
     maps = np.sum([r["maps"] for r in results], axis=0)
+    angles = np.sum([r["divergence"] for r in results], axis=0)
     samples = []
     stats = []
     for (name, _, n), group in zip(jobs, results, strict=True):
         stats.append(
             {
                 "name": name,
+                "detections": group["detections"],
+                "scattered_steps": group["hits"],
                 "initial": n,
                 "remaining": int(group["records"][-1, 0]),
                 "faces": group["faces"],
@@ -172,6 +232,10 @@ def simulate(data: Ensemble) -> dict:
         "columns": ["t_s", "active", "lost", "kinetic_J", "x_m", "y_m", "z_m", "rms_m"],
         "samples": samples,
         "species": stats,
+        "cloud": [r["cloud"] for r in results],
+        "divergence_rad": [
+            float(np.sqrt(total / count)) if count else None for total, count in angles
+        ],
         "density": (maps / (2 * data.half / 40) ** 2).tolist(),
         "peak": float(maps.max() / (2 * data.half / 40) ** 2),
     }

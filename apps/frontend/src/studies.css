@@ -218,3 +218,48 @@
 .study fieldset input:read-only {
   opacity: 0.6;
 }
+
+.study.hub {
+  display: block;
+  overflow: auto;
+  padding: 22px clamp(20px, 5vw, 100px);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hub summary,
+.hub a {
+  color: var(--cyan);
+  cursor: pointer;
+  padding: 10px 0;
+}
+.hub details,
+.hub table,
+.hub h1,
+.hub h2 {
+  margin: 16px 0;
+}
+.hub fieldset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 0;
+}
+.hub button,
+.hub select,
+.hub input {
+  background: #13263a;
+  padding: 7px;
+  border: 1px solid #2e455b;
+  color: #cce9ff;
+}
+.hub button:hover,
+.hub button.primary {
+  color: #092135;
+  background: #41d6e6;
+}
+.hub [role="alert"] {
+  color: #ffae86;
+}
+.hub th {
+  background: #13263a;
+}

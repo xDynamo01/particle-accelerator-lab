@@ -11,7 +11,15 @@ import {
   Edges,
 } from "@react-three/drei";
 import { Group, Mesh, Plane, Vector3, DoubleSide } from "three";
-import { catalog, type Part, useScene } from "./model";
+import { useNet, heatColor } from "./Network";
+import {
+  catalog,
+  modular,
+  make,
+  type Kind,
+  type Part,
+  useScene,
+} from "./model";
 
 const steel = "#99adbf",
   dark = "#35485f",
@@ -69,6 +77,34 @@ function Device({ part }: { part: Part }) {
   const { kind, p, a, id } = part;
   const { length: w, r, color } = catalog[kind];
   const { selected, select } = useScene();
+  if (modular(kind))
+    return (
+      <group
+        position={p}
+        rotation={a}
+        onClick={(e) => {
+          e.stopPropagation();
+          select(id);
+        }}
+      >
+        <mesh>
+          {kind === "sphere" ? (
+            <sphereGeometry args={[r, 32, 20]} />
+          ) : (
+            <boxGeometry args={[w, 1.6 * r, 1.6 * r]} />
+          )}
+          <meshStandardMaterial color={color} metalness={0.4} />
+          <Edges color={selected === id ? "#41d6e6" : "#456680"} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <Ring x={(s * w) / 2} key={s} r={r * 0.58} t={0.025} color={steel} />
+        ))}
+        <mesh position-z={r * 0.82}>
+          <boxGeometry args={[w * 0.7, r * 0.48, 0.02]} />
+          <meshStandardMaterial color={dark} />
+        </mesh>
+      </group>
+    );
   if (part.shape) return <CurveMesh part={part} />;
   const winding = kind === "coil" || kind === "loop";
   const bore = winding ? 0.33 : r * 0.78;
@@ -208,6 +244,44 @@ function Directions() {
     </>
   );
 }
+export function Preview({ kind }: { kind: Kind }) {
+  const part = useMemo(() => make(kind, 0), [kind]);
+  return (
+    <Canvas frameloop="demand" camera={{ position: [3, 2, 4], fov: 40 }}>
+      <ambientLight intensity={1.5} />
+      <directionalLight intensity={3} position={[2, 3, 5]} />
+      <group scale={part.shape ? 1 : 1.9}>
+        <Device part={part} />
+      </group>
+      <OrbitControls enableZoom={false} />
+    </Canvas>
+  );
+}
+function ThermalMap() {
+  const { record, index, paint } = useNet();
+  const { parts } = useScene();
+  if (!record || !paint) return null;
+  return (
+    <>
+      {record.inputs.nodes.map((n, i) => {
+        const p = parts.find((x) => x.id === n.id);
+        return (
+          p &&
+          !p.hidden && (
+            <mesh key={p.id} position={p.p} renderOrder={30}>
+              <sphereGeometry args={[0.12, 24, 16]} />
+              <meshBasicMaterial
+                depthTest={false}
+                transparent
+                color={heatColor(record, index, i)}
+              />
+            </mesh>
+          )
+        );
+      })}
+    </>
+  );
+}
 function Hardware() {
   const { parts, selected } = useScene();
   const { opacity, spread, cut, offset } = useInspection();
@@ -300,6 +374,7 @@ export function Scene({
       {!spread && (
         <>
           <Trace />
+          <ThermalMap />
           {vectors && <Directions />}
           <VectorLayer />
           <TraceLayer />

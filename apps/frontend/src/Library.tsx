@@ -72,14 +72,27 @@ export function Capacity({
   change: (temperature: number) => void;
 }) {
   const t = part.temperature ?? 300;
-  const copper = part.material === "Cobre";
+  const material = part.material ?? "";
+  const limit: Record<string, number> = {
+    Cobre: 1358,
+    Alumínio: 933,
+    Ferro: 700,
+    Níquel: 600,
+    Tungstênio: 1900,
+  };
+  const copper = Object.hasOwn(limit, material);
   const law = part.recipe?.law;
   const [cp, set] = useState<number>();
   useEffect(() => {
     let active = true;
     set(undefined);
     if (copper)
-      fetch("/api/v1/copper?temperature_K=" + t)
+      fetch(
+        "/api/v1/capacity?name=" +
+          encodeURIComponent(material) +
+          "&temperature_K=" +
+          t,
+      )
         .then((r) => (r.ok ? r.json() : undefined))
         .then((d) => {
           if (active) set(d?.cp_J_kgK);
@@ -94,8 +107,8 @@ export function Capacity({
     return () => {
       active = false;
     };
-  }, [copper, t, law]);
-  if (!copper && !law) return <small>Calor específico desconhecido</small>;
+  }, [copper, material, t, law]);
+
   return (
     <div className="profile">
       <label>
@@ -119,8 +132,10 @@ export function Capacity({
       </small>
       <small>
         {copper
-          ? "NIST · Shomate · 298–1358 K"
-          : "Hipotético · linear · " + law?.[0] + "–" + law?.[2] + " K"}
+          ? "NIST · Shomate · 298–" + limit[material] + " K"
+          : !law
+            ? "Calor específico desconhecido"
+            : "Hipotético · linear · " + law?.[0] + "–" + law?.[2] + " K"}
       </small>
     </div>
   );

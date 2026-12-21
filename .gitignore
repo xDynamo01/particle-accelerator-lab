@@ -12,3 +12,5 @@ playwright-report/
 .venv-release/
 .release/
 build/
+
+*.checkpoints/

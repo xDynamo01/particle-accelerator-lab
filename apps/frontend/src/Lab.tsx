@@ -1,3 +1,4 @@
+import { task } from "./tasks";
 import {
   Capacity,
   Library,
@@ -356,30 +357,19 @@ export async function run() {
   set({ busy: true, playing: false, error: "", result: undefined });
   try {
     const { position, velocity, electric, magnetic, dt, steps } = c;
-    const response = await fetch("/api/v1/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        position,
-        velocity,
-        electric,
-        magnetic,
-        dt,
-        steps,
-        coils,
-        method: c.method,
-        experiment,
-        mass: particle.mass,
-        charge: particle.charge,
-      }),
+    const body = await task("run", {
+      position,
+      velocity,
+      electric,
+      magnetic,
+      dt,
+      steps,
+      coils,
+      method: c.method,
+      experiment,
+      mass: particle.mass,
+      charge: particle.charge,
     });
-    const body = await response.json();
-    if (!response.ok)
-      throw Error(
-        typeof body.detail === "string"
-          ? body.detail
-          : "Entradas inválidas. Confira valores, Δt e passos (1–3000).",
-      );
     if (id === generation && useLab.getState().config === c)
       set({ result: body, index: 0, playing: true });
   } catch (e) {

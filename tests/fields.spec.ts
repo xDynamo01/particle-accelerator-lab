@@ -24,7 +24,9 @@ test("M5 · Helmholtz, coupling and invalidation", async ({ page }) => {
   await page.getByText("Exibir vetores").click();
   const particle = page.getByRole("tab", { name: /telemetria/ });
   await particle.click();
-  const run = page.waitForResponse((r) => r.url().endsWith("/run"));
+  const run = page.waitForResponse((r) =>
+    /\/api\/v1\/runs\/[a-f0-9]{32}$/.test(r.url()),
+  );
   await page.getByText("Simular").click();
   expect((await (await run).json()).model).toBe("boris-filaments/1");
   await expect(page.getByText(/Resíduo máx/)).toBeVisible();

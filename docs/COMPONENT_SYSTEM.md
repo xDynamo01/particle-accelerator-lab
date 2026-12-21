@@ -6,3 +6,7 @@ Em M5, loop e coil aceitam current opcional em A. O campo usa as dimensões fixa
 
 ## M8
 arc e torus são câmaras geométricas e helix é uma fonte fechada. Os três tipos são posicionados e rotacionados livremente e não usam o encaixe axial reto. R entre 0,5 e 3 m, r entre 0,08 e 1 m e no máximo 65% de R. O arco aceita 15–360°. A hélice aceita 3–20 voltas. São domínios do editor, não especificações físicas. O perfil duplo gira a segunda hélice em π/12 em torno de Y. Todas as peças são editáveis separadamente.
+
+
+## Ampliação 1.1.0
+A biblioteca contém 50 definições adicionais em modules.json. A prévia individual usa a geometria da cena. A hierarquia por pai organiza os itens sem mudar suas coordenadas globais. Uma porta opcional habilita um nó térmico e uma carga resistiva independente. Cada nó pode iniciar um contato bidirecional com outro. Os nomes dos dispositivos não implicam uma função física especializada. Confira as hipóteses em PHYSICS_MODELS.md.

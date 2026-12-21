@@ -32,12 +32,18 @@ import { Playback, Experiment, Material, loadCatalog } from "./Lab";
 import { Current, FieldPanel } from "./Fields";
 import { Status } from "./Status";
 import { lazy, Suspense } from "react";
+const Grid = lazy(() => import("./Grid"));
+const Workspace = lazy(() => import("./Workspace"));
 const Studies = lazy(() => import("./Studies"));
 const Analysis = lazy(() => import("./Analysis"));
+const Preview = lazy(() =>
+  import("./Scene").then((m) => ({ default: m.Preview })),
+);
 const Scene = lazy(() => import("./Scene").then((m) => ({ default: m.Scene })));
+import { ModuleEditor, Network, Hierarchy } from "./Network";
 import { Tools, Edit, add } from "./Editor";
 import { catalog, useScene, serialize, type Kind } from "./model";
-const icons = {
+const icons: Partial<Record<Kind, typeof Box>> = {
   arc: Spline,
   torus: Torus,
   helix: Orbit,
@@ -73,6 +79,8 @@ function App() {
   useEffect(() => localStorage.setItem("ark.draft", serialize(parts)), [parts]);
   useEffect(loadCatalog, []);
   const active = parts.find((p) => p.id === selected);
+  const [preview, previewKind] = useState<Kind>();
+  const [showPreview, togglePreview] = useState(false);
   const [query, search] = useState("");
   const inspecting = useInspection((s) => s.open);
   const spread = useInspection((s) => s.spread);
@@ -159,6 +167,11 @@ function App() {
           <option value="plasma">Plasma eletrostático</option>
           <option value="energy">Energia e calor</option>
           <option value="concept">A.R.K. conceitual</option>
+          <option value="grid">Grades de parâmetros</option>
+          <option value="pic">Plasma 3D · PIC</option>
+          <option value="projects">Projetos</option>
+          <option value="console">Console e desempenho</option>
+          <option value="validation">Validação científica</option>
           <option value="sweep">Varredura e otimização</option>
         </select>
         <div className="grow" />
@@ -187,7 +200,17 @@ function App() {
       </header>
       {mode !== "studio" ? (
         <Suspense fallback={<div>Carregando…</div>}>
-          <Studies studio={() => switchMode("studio")} mode={mode} key={mode} />
+          {mode === "grid" ? (
+            <Grid />
+          ) : ["projects", "console", "validation"].includes(mode) ? (
+            <Workspace mode={mode} open={switchMode} key={mode} />
+          ) : (
+            <Studies
+              studio={() => switchMode("studio")}
+              mode={mode}
+              key={mode}
+            />
+          )}
         </Suspense>
       ) : (
         <>
@@ -204,6 +227,24 @@ function App() {
                 onChange={(e) => search(e.target.value)}
               />
             </label>
+            <details
+              className="jog"
+              onToggle={(e) => togglePreview(e.currentTarget.open)}
+            >
+              <summary>Prévia 3D · arraste para girar</summary>
+              {showPreview && (
+                <>
+                  <div style={{ height: 135 }}>
+                    <Suspense>
+                      <Preview kind={preview ?? active?.kind ?? "coil"} />
+                    </Suspense>
+                  </div>
+                  <small>
+                    {catalog[preview ?? active?.kind ?? "coil"].name}
+                  </small>
+                </>
+              )}
+            </details>
             {Array.from(new Set(kinds.map((k) => catalog[k].group))).map(
               (group) => {
                 const list = kinds.filter(
@@ -216,13 +257,15 @@ function App() {
                     <section key={group}>
                       <h3>{group}</h3>
                       {list.map((k) => {
-                        const Icon = icons[k],
+                        const Icon = icons[k] ?? Box,
                           item = catalog[k];
                         return (
                           <button
                             className="item"
                             key={k}
                             title={"Adicionar " + item.name}
+                            onMouseEnter={() => previewKind(k)}
+                            onFocus={() => previewKind(k)}
                             draggable
                             onDragStart={(e) =>
                               e.dataTransfer.setData("ark", k)
@@ -341,6 +384,7 @@ function App() {
                 )}
                 {active.shape && <ShapeEdit part={active} key={active.id} />}
                 <Edit part={active} />
+                <ModuleEditor part={active} key={"node" + active.id} />
                 <Material key={active.id} part={active} />
                 {!active.shape && (
                   <>
@@ -355,7 +399,11 @@ function App() {
                 )}
                 <h3>Modelo físico</h3>
                 <p>
-                  {active.current ? "Filamentos no vácuo" : "Apenas geometria"}
+                  {active.current
+                    ? "Filamentos no vácuo"
+                    : active.node
+                      ? "Nó térmico · carga CC opcional"
+                      : "Apenas geometria"}
                 </p>
               </section>
             ) : (
@@ -370,7 +418,10 @@ function App() {
             value={tab}
             onValueChange={(t) => {
               changeTab(t);
-              if ((t === "analysis" || t === "data") && layout.bottom < 255)
+              if (
+                (t === "analysis" || t === "data" || t === "network") &&
+                layout.bottom < 255
+              )
                 resize({ ...layout, bottom: 255 });
             }}
           >
@@ -395,11 +446,15 @@ function App() {
                 <Activity />
                 Análise
               </Tabs.Trigger>
+              <Tabs.Trigger value="network">Rede</Tabs.Trigger>
               <Tabs.Trigger value="geometry">
                 <Torus />
                 Geometria
               </Tabs.Trigger>
             </Tabs.List>
+            <Tabs.Content value="network">
+              <Network />
+            </Tabs.Content>
             <Tabs.Content value="geometry">
               <GeometryPanel reset={() => home(reset + 1)} />
             </Tabs.Content>
@@ -421,6 +476,7 @@ function App() {
               <FieldPanel />
             </Tabs.Content>
             <Tabs.Content value="scene">
+              <Hierarchy />
               {parts.map((p, i) => (
                 <button
                   className="row"

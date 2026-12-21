@@ -40,7 +40,7 @@ test("workspace", async ({ page }) => {
 test("assembly", async ({ page }) => {
   await page.goto("/");
   await page.getByTitle("Nova montagem").click();
-  await page.getByTitle("Adicionar Emissor").click();
+  await page.getByTitle("Adicionar Emissor", { exact: true }).click();
   await page.getByTitle("Adicionar Tubo de vácuo").click();
   await page.getByLabel("Conectar após").selectOption({ index: 1 });
   await expect(page.getByLabel("pX", { exact: true })).toHaveValue("1.01");

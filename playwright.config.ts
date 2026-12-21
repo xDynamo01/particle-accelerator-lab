@@ -11,7 +11,7 @@ export default defineConfig({
     {
       command:
         "uv run uvicorn api:app --app-dir services/simulation-api --port 8029",
-      env: { ARK_DB: "experiments/e2e.sqlite3" },
+      env: { ARK_DB: `test-results/e2e-${process.pid}.sqlite3` },
       url: "http://127.0.0.1:8029/api/v1/health",
       reuseExistingServer: !process.env.CI,
     },
