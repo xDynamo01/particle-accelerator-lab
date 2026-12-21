@@ -1,0 +1,14 @@
+# M10 · Vlasov–Poisson eletrostático 1D1V
+
+## Escopo e normalização
+Elétrons cinéticos não relativísticos e íons imóveis de densidade uniforme, colisões ausentes. Um período espacial de comprimento 2π/k. Em unidades de Debye, ∂τf + v∂xf − E∂vf = 0 e ∂xE = 1 − ∫f dv. O modo médio de E é zero. A distribuição inicial é a Maxwelliana de variância unitária normalizada na grade, vezes 1 + α cos(kx). A força é recalculada da distribuição evoluída, sem amortecimento prescrito.
+
+Entradas em m⁻³ e kBT em eV. Usar ωₚ² = n₀e²/(ε₀mₑ), vₜ² = kBT/mₑ e λD = vₜ/ωₚ. Unidades de tempo, posição, campo e energia por volume são 1/ωₚ, λD, mₑvₜωₚ/e e n₀kBT. O mapa mostra f menos a Maxwelliana, normalizado por n₀/vₜ. As amostras de velocidade vão de −6 a 6 vₜ com extremo direito excluído. O CSV preserva tempo físico e normalizado.
+
+## Método e limites
+Divisão simétrica de Strang com dois meios transportes espaciais e um transporte completo em velocidade. Deslocamentos espectrais por FFT periódica nos dois eixos. Resolver Poisson no instante intermediário e nos diagnósticos excluindo média e Nyquist. A integral cinética e a energia de campo usam médias espaciais. Ajustar a projeção senoidal do campo por mínimos quadrados a exp(γτ)[a cos(ωτ)+b sen(ωτ)] em 6 ≤ τ ≤ 24. A FFT da série inicializa ω sem consultar o alvo. Os coeficientes reportados são normalizados por ωₚ. Rejeitar ajuste com resíduo relativo superior a 5%.
+
+Grade 32 ou 64 por 64, 128 ou 256. Passo normalizado 0,025 a 0,2 em quatro opções. O tempo final 24 precede a recorrência discreta estimada em 2π/(kΔv), pelo menos 67 neste domínio. Monitorar caudas, negatividade espectral, deriva de massa e energia. Interromper para f < −10⁻⁷, cauda > 10⁻⁵ ou resultado não finito. Não há garantia de positividade geral. Não extrapolar para tempos maiores, outros modos ou regime fortemente não linear. Os testes cobrem α = 0,001. A faixa exploratória 0,0001–0,003 permanece restrita a perturbações fracas. Densidade 10⁶–10¹⁸ m⁻³ e kBT de 0,01–1 eV são escalas de conversão, não atestam que um plasma físico esteja livre de colisões.
+
+## Referência e verificação
+[ESAIM Proceedings, tabela 1, valores entre parênteses](https://www.esaim-proc.org/articles/proc/pdf/2011/02/proc113215.pdf#page=12). Ver LANDAU.md para os erros e critérios, obtidos com uv run python benchmarks/landau.py. Uma redução pela metade do passo reduz a deriva energética aproximadamente por quatro na série de referência. A variação de malha não equivale a prova de estabilidade incondicional. Não há movimento iônico, indução magnética, geometria 3D, interação com paredes ou cálculo nuclear.

@@ -19,3 +19,5 @@ M7. Gráficos, histórico SQLite local com imagens HDF5, comparação, relatóri
 M8 concluído no escopo do editor geométrico. Câmaras curvas e toroidais, hélices fechadas paramétricas, cenas simples e duplas, integração de segmentos na sonda, na trajetória e no traçador. Verificação da consistência entre fontes arquivadas e montagem. Validação por quadratura independente em três pontos e teste RK4 sobre reta e círculo. Passaram 34 Pytest, 7 Vitest, 9 Playwright e os três relatórios numéricos.
 
 M9 concluído. Quatro testes Python e um fluxo Chromium passaram. O ensaio de três tamanhos confirmou igualdade com uma e duas threads. A execução sequencial por espécie foi mais rápida na máquina local e continua padrão. Ver ENSEMBLE_BENCHMARKS.md.
+
+M10 concluído no escopo Vlasov–Poisson 1D1V. Cinco testes Python, 18 casos de Landau e um fluxo de navegador passaram. Ver PLASMA.md e LANDAU.md.

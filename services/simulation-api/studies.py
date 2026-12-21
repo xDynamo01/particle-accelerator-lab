@@ -10,6 +10,7 @@ import archive
 import ensemble
 import h5py  # type: ignore[import-untyped]
 import numpy as np
+import plasma
 import scipy
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -131,5 +132,13 @@ def export(key: str, fmt: str) -> Response:
 def particles(data: ensemble.Ensemble) -> dict:
     try:
         return save("ensemble", data, ensemble.simulate(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/plasma")
+def electrostatic(data: plasma.Plasma) -> dict:
+    try:
+        return save("plasma", data, plasma.simulate(data))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

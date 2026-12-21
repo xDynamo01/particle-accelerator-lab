@@ -121,6 +121,7 @@ function App() {
         >
           <option value="studio">Bancada 3D</option>
           <option value="ensemble">Conjunto de partículas</option>
+          <option value="plasma">Plasma eletrostático</option>
         </select>
         <div className="grow" />
         {mode === "studio" && <span title={name}>{name}</span>}

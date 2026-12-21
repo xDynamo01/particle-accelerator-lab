@@ -19,3 +19,19 @@ test("M9 · mixture, density, replay, archive", async ({ page }) => {
   await expect(page.getByText("independent-boris/1")).toBeVisible();
   await expect(page.getByLabel("Semente")).toHaveValue("42");
 });
+
+test("M10 · measured Landau mode and phase space", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Ambiente").selectOption("plasma");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("vlasov-poisson-1d1v/1")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.getByText(/-0.15333/)).toBeVisible();
+  await expect(page.getByLabel("δf normalizada")).toBeVisible();
+  await page.screenshot({ path: "test-results/plasma.png" });
+  await page.getByLabel("Quadro").fill("20");
+  await page.getByLabel("kλD").selectOption("0.4");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText(/-0.06614/)).toBeVisible();
+});

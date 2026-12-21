@@ -139,6 +139,16 @@ export function Heat({
                 232 - (s - 0.7) * 500,
               ].join(",") +
               ")";
+        if (min < 0) {
+          const intensity = Math.sqrt(Math.abs(v) / peak);
+          const rgb = v < 0 ? [255, 181, 84] : [65, 214, 230];
+          ctx.fillStyle =
+            "rgb(" +
+            rgb
+              .map((n, q) => [9, 21, 36][q] * (1 - intensity) + n * intensity)
+              .join(",") +
+            ")";
+        }
         ctx.fillRect(j, matrix.length - i - 1, 1, 1);
       }),
     );
@@ -153,7 +163,14 @@ export function Heat({
         height={matrix.length}
       />
       <small>{x} →</small>
-      <div className="ramp" />
+      <div
+        className="ramp"
+        style={
+          min < 0
+            ? { background: "linear-gradient(90deg,#ffb554,#091524,#41d6e6)" }
+            : undefined
+        }
+      />
       <small>
         {fmt(min)} a {fmt(peak)} {unit} · escala √
       </small>
@@ -326,7 +343,123 @@ const ensemble: Spec = {
   ],
   render: (d) => <EnsembleView result={d as Ensemble} />,
 };
-const specs: Record<string, Spec> = { ensemble };
+type Plasma = Data & {
+  phase: number[][][];
+  phase_peak: number;
+  field: number[][];
+  indices: number[];
+  omega: number;
+  gamma: number;
+  omega_p: number;
+  thermal_m_s: number;
+  length_m: number;
+  debye_m: number;
+  energy_error: number;
+  wave_error: number;
+  mass_error: number;
+  recurrence: number;
+  fit_error: number;
+};
+function PlasmaView({ result: r }: { result: Plasma }) {
+  const [index, frame] = useState(12);
+  const time = r.samples[r.indices[index]][0];
+  return (
+    <>
+      <div className="metrics">
+        <div>
+          ω / ωₚ<b>{fmt(r.omega, 5)}</b>
+        </div>
+        <div>
+          γ / ωₚ<b>{fmt(r.gamma, 5)}</b>
+        </div>
+        <div>
+          λD · m<b>{fmt(r.debye_m)}</b>
+        </div>
+        <div>
+          ωₚ · rad/s<b>{fmt(r.omega_p)}</b>
+        </div>
+      </div>
+      <div className="study-grid">
+        <div>
+          <h3>Espaço de fases · t = {fmt(time)} s</h3>
+          <Heat
+            matrix={r.phase[index]}
+            peak={r.phase_peak}
+            min={-r.phase_peak}
+            unit="δf normalizada"
+            x={"X · 0 a " + fmt(r.length_m) + " m"}
+            y="v / vₜ · −6 a 6"
+          />
+          <Scrub index={index} set={frame} total={r.indices.length - 1} />
+        </div>
+        <div>
+          <Plot
+            series={r.samples}
+            column={2}
+            title="Modo elétrico fundamental · V/m"
+            cursor={time}
+          />
+          <Plot
+            title="Campo elétrico no quadro · V/m"
+            series={r.field[index].map((y, i, a) => [
+              (r.length_m * i) / a.length,
+              y,
+            ])}
+            column={1}
+            time="Posição · m"
+            color="#ffbd60"
+          />
+        </div>
+      </div>
+      <h3>Estabilidade e ajuste</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Desvio de massa</th>
+            <th>ΔU / U₀</th>
+            <th>ΔU / U elétrico inicial</th>
+            <th>Resíduo do ajuste</th>
+            <th>Recorrência · ωₚt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {[
+              r.mass_error,
+              r.energy_error,
+              r.wave_error,
+              r.fit_error,
+              r.recurrence,
+            ].map((n, i) => (
+              <td key={i}>{fmt(n)}</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <small>
+        Janela do ajuste · 6 ≤ ωₚt ≤ 24. Perturbação em relação à Maxwelliana
+        inicial sem modulação. Âmbar indica valores negativos. Sem campos da
+        bancada ou confinamento magnético.
+      </small>
+    </>
+  );
+}
+const plasma: Spec = {
+  title: "Amortecimento de Landau",
+  blurb:
+    "Vlasov–Poisson eletrostático · 1D1V periódico · íons imóveis e elétrons sem colisões.",
+  fields: [
+    ["density", "Densidade · m⁻³", 1e12],
+    ["temperature", "kBT · eV", 1],
+    ["k", "kλD", 0.5, [0.3, 0.4, 0.5]],
+    ["alpha", "Perturbação α", 0.001],
+    ["nx", "Pontos em X", 32, [32, 64]],
+    ["nv", "Pontos em v", 128, [64, 128, 256]],
+    ["dt", "Δt · ωₚ", 0.05, [0.025, 0.05, 0.1, 0.2]],
+  ],
+  render: (d) => <PlasmaView result={d as Plasma} />,
+};
+const specs: Record<string, Spec> = { ensemble, plasma };
 async function query(path: string, inputs?: Input) {
   const r = await fetch(
     base + path,
