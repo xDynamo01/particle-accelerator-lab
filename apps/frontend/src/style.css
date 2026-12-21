@@ -413,3 +413,20 @@ button[data-state="active"] {
   border-bottom: 1px solid #1a2a3d;
   font-size: 12px;
 }
+
+header .mode {
+  font-size: 12px;
+  color: var(--cyan);
+  max-width: 230px;
+}
+header > span[title] {
+  max-width: 18vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  header > span[title] {
+    display: none;
+  }
+}

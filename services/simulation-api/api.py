@@ -1,6 +1,7 @@
 from typing import Annotated, Literal
 
 import archive
+import studies
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from magnetics import Windings
@@ -8,7 +9,8 @@ from paths import trace
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="0.8.0")
+app = FastAPI(title="A.R.K.", version="0.9.0")
+app.include_router(studies.router)
 
 
 class Health(BaseModel):

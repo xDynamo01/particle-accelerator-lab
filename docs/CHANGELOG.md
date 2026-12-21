@@ -17,3 +17,5 @@ M6 concluído. A aba Experimentos contém cinco configurações editáveis de el
 M7. Gráficos, histórico SQLite local com imagens HDF5, comparação, relatório e refinamento. Dois testes Python verificaram reexecução após reabrir o banco, leitura integral em HDF5, CSV, relatório e arredondamento. Playwright passou com duas séries, restauração, três downloads e ordem 2,000 para a órbita. Os testes de navegador usam servidores e banco separados.
 
 M8 concluído no escopo do editor geométrico. Câmaras curvas e toroidais, hélices fechadas paramétricas, cenas simples e duplas, integração de segmentos na sonda, na trajetória e no traçador. Verificação da consistência entre fontes arquivadas e montagem. Validação por quadratura independente em três pontos e teste RK4 sobre reta e círculo. Passaram 34 Pytest, 7 Vitest, 9 Playwright e os três relatórios numéricos.
+
+M9 concluído. Quatro testes Python e um fluxo Chromium passaram. O ensaio de três tamanhos confirmou igualdade com uma e duas threads. A execução sequencial por espécie foi mais rápida na máquina local e continua padrão. Ver ENSEMBLE_BENCHMARKS.md.

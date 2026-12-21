@@ -1,0 +1,182 @@
+.study {
+  grid-column: 1/-1;
+  grid-row: 2/-1;
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  height: 100%;
+  background: #091421;
+}
+.study form {
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: #101c2b;
+}
+.study fieldset {
+  display: grid;
+  padding: 12px 16px;
+  gap: 8px;
+}
+.study fieldset label,
+.study-head label,
+.exportbar,
+.exportbar a,
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.study fieldset label {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.study fieldset :is(input, select) {
+  width: 109px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  background: #091421;
+  font: inherit;
+}
+.study .runbar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px;
+  background: #101c2b;
+}
+.study .runbar button {
+  width: 100%;
+}
+.study [role="alert"] {
+  margin-top: 9px;
+  font-size: 12px;
+}
+.study-output {
+  overflow: auto;
+  min-width: 0;
+}
+.study-head,
+.exportbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  gap: 15px;
+}
+.study h1 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+.study-head label {
+  font-size: 12px;
+}
+.study-head select {
+  max-width: 185px;
+}
+.study-body {
+  padding: 0 22px 24px;
+}
+.study .exportbar {
+  color: var(--dim);
+  font-size: 12px;
+  padding: 9px 0;
+}
+.study .exportbar span {
+  color: #ffbd60;
+}
+.study a,
+.study h3 {
+  color: var(--cyan);
+}
+.study .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 14px;
+  color: #91a9bf;
+  font-size: 12px;
+}
+.study .metrics b {
+  display: block;
+  font-size: clamp(15px, 1.6vw, 23px);
+  color: #e7f1f8;
+  margin-top: 6px;
+}
+.study-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.86fr) minmax(320px, 1.2fr);
+  gap: 24px;
+}
+.study-grid > div,
+.plot {
+  min-width: 0;
+}
+.study h3 {
+  margin: 14px 0 7px;
+}
+.heat {
+  margin: 0 auto;
+  width: min(100%, 315px);
+}
+.heat canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 1px solid #385676;
+  display: block;
+}
+.heat small {
+  margin: 3px 0;
+}
+.ramp {
+  height: 5px;
+  background: linear-gradient(90deg, #0a192c, #3bd3e8 70%, #ffbe52);
+}
+.scrub {
+  margin: 9px auto;
+  font-size: 12px;
+}
+.scrub button {
+  background: #173447;
+  color: var(--cyan);
+}
+.scrub input {
+  min-width: 0;
+}
+.study table {
+  font-size: 12px;
+  width: 100%;
+  margin-bottom: 9px;
+}
+.study th,
+.study td {
+  text-align: left;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.study th {
+  color: #91a9bf;
+}
+.intro {
+  margin: 64px auto;
+  padding: 24px;
+  width: min(90%, 500px);
+  color: #91a9bf;
+  line-height: 1.7;
+  border-left: 2px solid var(--cyan);
+}
+@media (max-width: 1100px) {
+  .study {
+    grid-template-columns: 265px minmax(0, 1fr);
+  }
+  .study-grid {
+    grid-template-columns: 1fr;
+  }
+  .study-head {
+    flex-wrap: wrap;
+  }
+  .study fieldset :is(input, select) {
+    width: 95px;
+  }
+}

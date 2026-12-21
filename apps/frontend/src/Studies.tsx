@@ -1,0 +1,516 @@
+import { useEffect, useState, useRef, type ReactNode } from "react";
+import { Download, Play, SlidersHorizontal, History } from "lucide-react";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+} from "recharts";
+import { useLab } from "./Lab";
+import "./studies.css";
+type Option = string | number;
+type Input = Record<string, Option>;
+type Field = [string, string, Option, Option[]?];
+type Row = { id: string; created: string };
+type Data = Row & {
+  model: string;
+  inputs: Input;
+  samples: number[][];
+  columns: string[];
+};
+type Spec = {
+  title: string;
+  blurb: string;
+  fields: Field[];
+  render: (d: Data) => ReactNode;
+};
+const base = "/api/v1/studies";
+export const fmt = (n: number, digits = 3) =>
+  n === 0
+    ? "0"
+    : Math.abs(n) >= 1e4 || Math.abs(n) < 0.001
+      ? n.toExponential(digits)
+      : Number(n.toPrecision(digits + 1)).toString();
+export function Plot({
+  series,
+  column,
+  title,
+  color = "#41d6e6",
+  time = "Tempo · s",
+  cursor,
+  limit,
+}: {
+  series: number[][];
+  column: number;
+  title: string;
+  color?: string;
+  time?: string;
+  cursor?: number;
+  limit?: number;
+}) {
+  const points = series.map((r) => ({ t: r[0], y: r[column] }));
+  return (
+    <div className="plot">
+      <h3>{title}</h3>
+      <ResponsiveContainer width="100%" height={166}>
+        <LineChart
+          data={points}
+          margin={{ right: 25, left: 0, top: 6, bottom: 3 }}
+        >
+          <CartesianGrid stroke="#263b50" vertical={false} />
+          <XAxis
+            dataKey="t"
+            type="number"
+            domain={["dataMin", "dataMax"]}
+            tickFormatter={(n) => fmt(n, 2)}
+            fontSize={10}
+            stroke="#91a9bf"
+          />
+          <YAxis
+            width={78}
+            domain={["auto", "auto"]}
+            tickFormatter={(n) => fmt(n, 2)}
+            fontSize={10}
+            stroke="#91a9bf"
+          />
+          <Tooltip
+            contentStyle={{ background: "#091525", borderColor: "#26394e" }}
+            formatter={(n) => fmt(Number(n), 6)}
+            labelFormatter={(n) => time + " · " + fmt(Number(n), 5)}
+          />
+          <Line
+            name={title}
+            dataKey="y"
+            stroke={color}
+            strokeWidth={1.8}
+            isAnimationActive={false}
+            dot={false}
+          />
+          {cursor !== undefined && (
+            <ReferenceLine x={cursor} stroke="#ffffff" strokeDasharray="4 4" />
+          )}
+          {limit !== undefined && (
+            <ReferenceLine
+              y={limit}
+              stroke="#ff906e"
+              strokeDasharray="4 4"
+              ifOverflow="extendDomain"
+            />
+          )}
+        </LineChart>
+      </ResponsiveContainer>
+      <small className="text-center">{time}</small>
+    </div>
+  );
+}
+export function Heat({
+  matrix,
+  peak,
+  unit,
+  x,
+  y,
+  min = 0,
+}: {
+  matrix: number[][];
+  peak: number;
+  unit: string;
+  x: string;
+  y: string;
+  min?: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    matrix.forEach((row, i) =>
+      row.forEach((v, j) => {
+        const s = Math.sqrt(Math.max(0, (v - min) / (peak - min || 1)));
+        ctx.fillStyle =
+          s < 0.7
+            ? "rgb(" + [10 + s * 70, 25 + s * 266, 44 + s * 269].join(",") + ")"
+            : "rgb(" +
+              [
+                59 + (s - 0.7) * 645,
+                211 - (s - 0.7) * 70,
+                232 - (s - 0.7) * 500,
+              ].join(",") +
+              ")";
+        ctx.fillRect(j, matrix.length - i - 1, 1, 1);
+      }),
+    );
+  }, [matrix, peak, min]);
+  return (
+    <div className="heat">
+      <small>{y} ↑</small>
+      <canvas
+        ref={ref}
+        aria-label={unit}
+        width={matrix[0].length}
+        height={matrix.length}
+      />
+      <small>{x} →</small>
+      <div className="ramp" />
+      <small>
+        {fmt(min)} a {fmt(peak)} {unit} · escala √
+      </small>
+    </div>
+  );
+}
+export function Scrub({
+  index,
+  set,
+  total,
+}: {
+  index: number;
+  set: (v: number) => void;
+  total: number;
+}) {
+  const [play, toggle] = useState(false);
+  useEffect(() => {
+    if (!play) return;
+    const timer = setInterval(() => {
+      if (index >= total) toggle(false);
+      else set(index + 1);
+    }, 120);
+    return () => clearInterval(timer);
+  }, [play, index, set, total]);
+  return (
+    <div className="scrub">
+      <button
+        onClick={() => {
+          if (!play && index === total) set(0);
+          toggle(!play);
+        }}
+      >
+        {play ? "Pausar" : "Reproduzir"}
+      </button>
+      <input
+        aria-label="Quadro"
+        type="range"
+        min={0}
+        max={total}
+        value={index}
+        onChange={(e) => {
+          toggle(false);
+          set(e.target.valueAsNumber);
+        }}
+      />
+      {index + 1}/{total + 1}
+    </div>
+  );
+}
+type Ensemble = Data & {
+  density: number[][][];
+  peak: number;
+  species: {
+    name: string;
+    initial: number;
+    remaining: number;
+    faces: number[];
+    max_work_error_J: number;
+  }[];
+};
+function EnsembleView({ result: r }: { result: Ensemble }) {
+  const [index, frame] = useState(r.samples.length - 1);
+  const row = r.samples[index],
+    size = Number(r.inputs.half);
+  return (
+    <>
+      <div className="metrics">
+        <div>
+          Tempo · s<b>{fmt(row[0])}</b>
+        </div>
+        <div>
+          Ativas<b>{row[1]}</b>
+        </div>
+        <div>
+          Perdidas<b>{row[2]}</b>
+        </div>
+        <div>
+          Raio RMS · m<b>{row[1] ? fmt(row[7]) : "—"}</b>
+        </div>
+      </div>
+      <div className="study-grid">
+        <div>
+          <h3>Densidade projetada · XY</h3>
+          <Heat
+            matrix={r.density[index]}
+            peak={r.peak}
+            unit="partículas/m²"
+            x={"X · ±" + size + " m"}
+            y={"Y · ±" + size + " m"}
+          />
+          <Scrub index={index} set={frame} total={r.samples.length - 1} />
+        </div>
+        <div>
+          <Plot
+            title="Partículas ativas"
+            column={1}
+            cursor={row[0]}
+            series={r.samples}
+          />
+          <Plot
+            title="Energia cinética das ativas · J"
+            color="#ffbd60"
+            column={3}
+            series={r.samples}
+            cursor={row[0]}
+          />
+        </div>
+      </div>
+      <h3>Perdas acumuladas por face · quadro final</h3>
+      <table>
+        <thead>
+          <tr>
+            {[
+              "Espécie",
+              "Início",
+              "Fim",
+              "−X",
+              "+X",
+              "−Y",
+              "+Y",
+              "−Z",
+              "+Z",
+              "Resíduo máx. · J",
+            ].map((k) => (
+              <th key={k}>{k}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {r.species.map((g) => (
+            <tr key={g.name}>
+              <td>{g.name}</td>
+              <td>{g.initial}</td>
+              <td>{g.remaining}</td>
+              {g.faces.map((n, i) => (
+                <td key={i}>{n}</td>
+              ))}
+              <td>{fmt(g.max_work_error_J)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>
+        Caixa absorvente centrada na origem. O resíduo é medido por partícula
+        sobrevivente nos quadros registrados. As perdas retiram energia da
+        população ativa.
+      </small>
+    </>
+  );
+}
+const ensemble: Spec = {
+  title: "Conjunto de partículas",
+  blurb:
+    "Boris clássico · campos uniformes próprios deste estudo. Sem colisões, carga espacial ou influência das peças 3D.",
+  fields: [
+    ["first", "Espécie A", "e−"],
+    ["second", "Espécie B", "p+ / H+"],
+    ["fraction", "Fração de B · 0–1", 0.35],
+    ["count", "Partículas", 2048],
+    ["seed", "Semente", 42],
+    ["workers", "Threads", 1, [1, 2]],
+    ["speed", "Velocidade X · m/s", 300000],
+    ["spread", "σ velocidade · m/s", 45000],
+    ["width", "σ posição · m", 0.065],
+    ["half", "Meia largura · m", 1],
+    ["electric", "Eₓ · V/m", 0],
+    ["magnetic", "Bz · T", 1e-5],
+    ["dt", "Δt · s", 1e-8],
+    ["steps", "Passos", 400],
+  ],
+  render: (d) => <EnsembleView result={d as Ensemble} />,
+};
+const specs: Record<string, Spec> = { ensemble };
+async function query(path: string, inputs?: Input) {
+  const r = await fetch(
+    base + path,
+    inputs
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(inputs),
+        }
+      : undefined,
+  );
+  const data = await r.json();
+  if (!r.ok)
+    throw Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : data.detail
+            ?.map(
+              (e: { loc: string[]; msg: string }) =>
+                e.loc.at(-1) + " · " + e.msg,
+            )
+            .join(" / ") || "Falha no cálculo",
+    );
+  return data;
+}
+export default function Studies({ mode }: { mode: string }) {
+  const spec = specs[mode];
+  const species = useLab((s) => s.data?.species);
+  const [rows, list] = useState<Row[]>([]);
+  const [result, show] = useState<Data>();
+  const [busy, wait] = useState(false);
+  const [error, warn] = useState("");
+  const [rev, key] = useState(0);
+  const [dirty, edit] = useState(false);
+  useEffect(() => {
+    let active = true;
+    query("?mode=" + mode)
+      .then((r) => {
+        if (active) list(r);
+      })
+      .catch((e) => warn(String(e)));
+    return () => {
+      active = false;
+    };
+  }, [mode]);
+  async function execute(path: string, input?: Input) {
+    wait(true);
+    warn("");
+    try {
+      const d = await query(path, input);
+      show(d);
+      edit(false);
+      key((n) => n + 1);
+      if (input)
+        list((old) =>
+          [d, ...old].slice(0, 100).map(({ id, created }) => ({ id, created })),
+        );
+    } catch (e) {
+      warn(String(e));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="study">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const values = new FormData(e.currentTarget);
+          const inputs = Object.fromEntries(
+            spec.fields.map(([k, , v]) => [
+              k,
+              typeof v === "number"
+                ? Number(values.get(k))
+                : String(values.get(k)),
+            ]),
+          );
+          void execute("/" + mode, inputs);
+        }}
+      >
+        <h2>
+          <SlidersHorizontal />
+          Parâmetros
+        </h2>
+        <fieldset
+          disabled={busy}
+          key={rev + ":" + Boolean(species)}
+          onChange={() => edit(true)}
+        >
+          {spec.fields.map(([k, label, v, options]) => {
+            const choices =
+              options ??
+              (k === "first" || k === "second"
+                ? Object.keys(species ?? {})
+                : null);
+            return (
+              <label key={k}>
+                {label}
+                {choices ? (
+                  <select name={k} defaultValue={result?.inputs[k] ?? v}>
+                    {choices.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name={k}
+                    type="number"
+                    step="any"
+                    required
+                    defaultValue={result?.inputs[k] ?? v}
+                  />
+                )}
+              </label>
+            );
+          })}
+        </fieldset>
+        <div className="runbar">
+          <button className="primary" disabled={busy || !species}>
+            <Play />
+            {busy ? "Calculando…" : "Executar estudo"}
+          </button>
+          {error && <div role="alert">{error}</div>}
+        </div>
+      </form>
+      <div className="study-output">
+        <div className="study-head">
+          <div>
+            <h1>{spec.title}</h1>
+            <small>{spec.blurb}</small>
+          </div>
+          <label>
+            <History size={16} /> Histórico
+            <select
+              aria-label="Histórico"
+              disabled={busy}
+              value={result?.id ?? ""}
+              onChange={(e) => execute("/" + e.target.value)}
+            >
+              <option value="" disabled>
+                Abrir execução
+              </option>
+              {rows.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {new Date(r.created).toLocaleString("pt-BR")} ·{" "}
+                  {r.id.slice(0, 5)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {result ? (
+          <div key={result.id} className="study-body">
+            <div className="exportbar">
+              {dirty ? (
+                <span>
+                  Parâmetros alterados · mostrando a execução anterior
+                </span>
+              ) : (
+                result.model
+              )}
+              <div className="grow" />
+              {["csv", "h5"].map((ext) => (
+                <a
+                  key={ext}
+                  download
+                  href={base + "/" + result.id + "/export/" + ext}
+                >
+                  <Download size={14} />
+                  {ext === "csv" ? "CSV" : "HDF5"}
+                </a>
+              ))}
+            </div>
+            {spec.render(result)}
+          </div>
+        ) : (
+          <div className="intro">
+            <h1>{busy ? "Calculando…" : "Nenhuma execução aberta"}</h1>Execute
+            os parâmetros à esquerda ou escolha um estudo salvo no histórico.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
