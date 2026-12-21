@@ -1,10 +1,14 @@
 # A.R.K. Research Studio
 
+## Versão 1.2.0
+
+Abra Circuito CA e calor para explorar um ramo RLC e o perfil térmico de uma barra. Use Onda eletromagnética para comparar o modo transversal com a relação de dispersão. Plasma 3D oferece cargas positivas fixas, prótons ou pósitrons. Em Projetos, importe HDF5 para recuperar séries, planos de corte e entradas compatíveis. O controlador permite participar de grades por pasta compartilhada. Consulte o [roteiro da versão](docs/REVISAO-1.2.0.md).
+
 ## Novidades da versão 1.1.0
 
 Na bancada, habilite os nós nas propriedades dos componentes e use a aba Rede para calcular o aquecimento. Em Ambiente, use Projetos para reunir experimentos, Console para acompanhar a fila e Validação científica para inspecionar os resultados de referência. O plasma 3D tem domínio periódico próprio. Grades de parâmetros parte de um estudo salvo e aceita dividir a execução entre perfis por arquivos JSON. Veja [a revisão e os limites dos modelos](docs/REVISAO-1.1.0.md).
 
-## Versão portátil 1.1.0 para Windows x64
+## Versão portátil 1.2.0 para Windows x64
 Extraia todo o ZIP e abra ARK.exe. Mantenha a janela de controle aberta. O navegador padrão precisa de WebGL 2. Consulte LEIA-ME.txt e docs/DESKTOP.md para dados, atualização e reconstrução. Na versão portátil, pule as instruções de desenvolvimento e use a bancada já aberta.
 
 ## Desenvolvimento

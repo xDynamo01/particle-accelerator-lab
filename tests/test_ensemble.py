@@ -91,3 +91,39 @@ def test_box():
     assert ref["samples"][-1][4] == pytest.approx(-0.5)
     assert ref["samples"][0][3] == ref["samples"][-1][3]
     assert ref["samples"][-1][1] == 2
+
+
+def test_pairs_and_resume(study_db):
+    from ensemble import collide
+    from journal import Snapshot
+
+    rng = np.random.default_rng(4)
+    v = rng.normal(size=(100, 3))
+    v0 = v.copy()
+    collide(v, np.arange(100), rng)
+    np.testing.assert_allclose(v.sum(axis=0), v0.sum(axis=0), atol=1e-12)
+    assert np.sum(v**2) == pytest.approx(np.sum(v0**2))
+    d = example(count=100, pairs=5e6, workers=2, scattering=3e6)
+    s = Snapshot("d" * 32)
+    r = simulate(d, s)
+    assert s.child("b").load()
+    assert r == simulate(d, s)
+    assert r["species"][0]["collisions"] > 0
+
+
+def test_reflection_fields():
+    for field in [0.0, 1e-6]:
+        d = example(
+            count=4,
+            fraction=0.0,
+            speed=1e6,
+            spread=0.0,
+            width=0.0,
+            magnetic=field,
+            electric=0.05,
+            boundary="Reflexão",
+        )
+        r = simulate(d)
+        assert sum(r["species"][0]["faces"]) > 0
+        assert r["samples"][-1][1] == 4
+        assert r["species"][0]["max_work_error_J"] < 1e-29

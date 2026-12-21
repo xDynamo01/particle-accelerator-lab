@@ -34,7 +34,7 @@ test("project and benchmarks", async ({ page }) => {
   await page.getByText("Abrir experimento").first().click();
   await expect(mode).toHaveValue("studio");
   await mode.selectOption("validation");
-  await expect(page.getByText("Passou", { exact: true })).toHaveCount(36);
+  await expect(page.getByText("Passou", { exact: true })).toHaveCount(48);
   await mode.selectOption("console");
   await expect(page.getByText(/WebGL 2/)).toBeVisible();
 });

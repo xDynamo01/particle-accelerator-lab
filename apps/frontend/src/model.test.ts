@@ -45,3 +45,24 @@ it("distinguishes world axes from local offsets and rejects double connections",
   expect(ambiguous([...initial, copy])).toBe(true);
   expect(() => parse(serialize([...initial, copy]))).toThrow();
 });
+
+import { seriesCircuit } from "./model";
+it("transfers a series branch and rejects ambiguous components", () => {
+  const source = make("ac", 0);
+  source.circuit = { frequency: 78 };
+  const parts = [
+    source,
+    make("capacitor", 1),
+    make("inductor", 2),
+    make("resistor", 3),
+  ];
+  expect(seriesCircuit(parse(serialize(parts)))).toEqual({
+    frequency: 78,
+    rms: 10,
+    resistance: 10,
+    inductance: 0.01,
+    permeability: 1,
+    capacitance: 0.001,
+  });
+  expect(() => seriesCircuit([...parts, source])).toThrow();
+});

@@ -40,3 +40,9 @@ GET /api/v1/jobs lista o uso de memória e os estados, inclusive paused durante 
 GET /api/v1/projects retorna id, name e modified. GET /api/v1/projects/{id} devolve o documento. POST /api/v1/projects aceita {"version":2,"name":"Laboratório","entries":[]}. Para atualizar, informe key e revision com o modified recebido. Em caso de 409 recarregue o projeto. POST /api/v1/projects/import/h5 recebe o conteúdo binário e devolve entradas de série sem gravá-las. Limites de 32 MB no arquivo e 16 MB no documento salvo.
 
 POST /api/v1/grid/check valida um plano como {"mode":"concept","base":{"heat":40000},"axis":"current","start":0,"stop":1000,"points":4,"budget":8,"part":1,"parts":2}. Envie cada parte a /api/v1/jobs/grid. POST /api/v1/grid/merge aceita um vetor de objetos com inputs e samples, exige todas as partes distintas e recalcula a classificação. A posição zero indica exclusão. A reunião não verifica a autoria dos resultados.
+
+
+## 1.2.0
+POST /api/v1/jobs/ac aceita os valores padrão com {}. Os campos incluem rms (V), frequency (Hz), resistance (Ω), inductance (H), permeability (relativa), capacitance (F), length (m), area (m²), conductivity (W/m/K), volumetric (J/m³/K), ambient (K), duration (s) e cells. samples registra a série térmica, ac registra tempo, tensão, corrente e potência instantânea. phase_deg é o argumento de Z.
+
+POST /api/v1/jobs/em aceita density (m⁻³), ratio (ck/ωp), amplitude (V/m) e step (ω Δt). omega e reference são normalizadas por wp em rad/s. O modo pic acrescenta ions com Fixos, Prótons ou Pósitrons. O modo ensemble admite pairs em s⁻¹ com padrão zero. A grade ac maximiza o fator de potência, a em maximiza o negativo do erro relativo de frequência. O retorno do importador HDF5 inclui volumes no objeto de série e, quando reconhecida, uma entrada de parâmetros ou montagem. O histórico é preservado.

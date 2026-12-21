@@ -25,6 +25,9 @@ table = Table(
 )
 
 
+LAYERS = {"potential": 4, "phase": 3, "density": 3, "field": 2, "ac": 2}
+
+
 class Entry(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     name: str = Field(min_length=1, max_length=100, pattern=r"\S")
@@ -38,6 +41,8 @@ class Entry(BaseModel):
         "network",
         "series",
         "pic",
+        "ac",
+        "em",
     ]
     payload: dict
 
@@ -59,6 +64,26 @@ class Entry(BaseModel):
                 )
             ):
                 raise ValueError("Colunas inválidas")
+            volumes = d.get("volumes", {})
+            if (
+                not isinstance(volumes, dict)
+                or not volumes.keys() <= LAYERS.keys()
+                or sum(k in volumes for k in ("density", "potential", "phase", "ac"))
+                > 1
+            ):
+                raise ValueError("Camadas desconhecidas")
+            for key, raw in volumes.items():
+                a = np.asarray(raw)
+                if (
+                    (key == "ac" and a.shape[-1:] != (4,))
+                    or a.ndim != LAYERS[key]
+                    or min(a.shape) < 1
+                    or max(a.shape) > 512
+                    or a.size > 500000
+                    or a.dtype.kind not in "ifu"
+                    or not np.isfinite(a).all()
+                ):
+                    raise ValueError("Volume incompatível")
             values = np.asarray(d.get("samples"))
             if (
                 values.ndim != 2
@@ -155,6 +180,27 @@ def decode(data: bytes) -> list:
             raise TypeError
         return value
 
+    def numeric(g, name, rank):
+        d = child(g, name, h5py.Dataset)
+        if (
+            d.ndim != rank
+            or not 0 < d.size <= 500000
+            or d.dtype.str != "<f8"
+            or d.is_virtual
+            or d.external
+            or d.compression != "gzip"
+            or not d.fletcher32
+        ):
+            raise ValueError
+        if d.chunks and int(np.prod(d.chunks)) > 500000:
+            raise ValueError
+        props = d.id.get_create_plist()
+        if any(
+            props.get_filter(i)[0] not in (1, 3) for i in range(props.get_nfilters())
+        ):
+            raise ValueError
+        return d
+
     entries = []
     with h5py.File(io.BytesIO(data), "r") as f:
         fmt = f.attrs.get("format")
@@ -165,25 +211,12 @@ def decode(data: bytes) -> list:
         else:
             raise ValueError
         for g in groups:
-            d = child(g, "samples", h5py.Dataset)
-            if (
-                d.ndim != 2
-                or not 0 < d.size <= 300000
-                or d.dtype.str != "<f8"
-                or d.is_virtual
-                or d.external
-                or d.compression != "gzip"
-                or not d.fletcher32
-            ):
-                raise ValueError
-            if d.chunks and int(np.prod(d.chunks)) > 300000:
-                raise ValueError
-            props = d.id.get_create_plist()
-            if any(
-                props.get_filter(i)[0] not in (1, 3)
-                for i in range(props.get_nfilters())
-            ):
-                raise ValueError
+            d = numeric(g, "samples", 2)
+            volumes = {
+                k: numeric(g, k, rank)[:].tolist()
+                for k, rank in LAYERS.items()
+                if fmt == "ark-study/1" and k in g
+            }
             entries.append(
                 Entry(
                     mode="series",
@@ -191,9 +224,50 @@ def decode(data: bytes) -> list:
                     payload={
                         "columns": d.attrs["columns"].split(","),
                         "samples": d[:].tolist(),
+                        "volumes": volumes,
                     },
                 ).model_dump()
             )
+            if "metadata" not in g:
+                continue
+            meta = child(g, "metadata", h5py.Dataset)
+            if (
+                meta.shape != ()
+                or meta.external
+                or meta.is_virtual
+                or meta.id.get_create_plist().get_nfilters()
+                or h5py.check_string_dtype(meta.dtype) is None
+            ):
+                raise ValueError
+            data = json.loads(meta[()])
+            if not isinstance(data, dict):
+                raise TypeError
+            if (
+                fmt == "ark-runs/1"
+                and isinstance(data.get("experiment"), dict)
+                and data["experiment"].get("schema") == 1
+            ):
+                entries.append(
+                    Entry(
+                        name="Montagem HDF5", mode="studio", payload=data["experiment"]
+                    ).model_dump()
+                )
+            elif data.get("mode") in (
+                "ac",
+                "em",
+                "pic",
+                "plasma",
+                "ensemble",
+                "energy",
+                "network",
+                "sweep",
+                "concept",
+            ):
+                entries.append(
+                    Entry(
+                        name="Entradas HDF5", mode=data["mode"], payload=data["inputs"]
+                    ).model_dump()
+                )
     return entries
 
 
@@ -214,5 +288,6 @@ async def upload(request: Request) -> list:
         RuntimeError,
         AttributeError,
         OverflowError,
+        RecursionError,
     ) as exc:
         raise HTTPException(422, "HDF5 inválido ou incompatível.") from exc

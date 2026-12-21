@@ -10,3 +10,7 @@ arc e torus são câmaras geométricas e helix é uma fonte fechada. Os três ti
 
 ## Ampliação 1.1.0
 A biblioteca contém 50 definições adicionais em modules.json. A prévia individual usa a geometria da cena. A hierarquia por pai organiza os itens sem mudar suas coordenadas globais. Uma porta opcional habilita um nó térmico e uma carga resistiva independente. Cada nó pode iniciar um contato bidirecional com outro. Os nomes dos dispositivos não implicam uma função física especializada. Confira as hipóteses em PHYSICS_MODELS.md.
+
+
+## Transferência CA em 1.2.0
+A propriedade opcional circuit da peça conserva a tensão e a frequência da fonte, a indutância de referência e a permeabilidade do indutor ou a capacitância do capacitor. O resistor usa a resistência da porta térmica. A transferência explícita copia um componente por tipo em série e mantém os parâmetros independentes da barra. Alterações posteriores na bancada exigem nova transferência. O modelo CC continua separado.

@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from uuid import uuid4
 
+import alternating
 import archive
 import coupled
 import grid
@@ -18,6 +19,7 @@ import pic
 import psutil
 import science
 import studies
+import transverse
 from fastapi import APIRouter, HTTPException
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
@@ -34,6 +36,8 @@ jobs: dict[str, dict] = {}
 active = {"queued", "running", "saving"}
 models: dict[str, type[BaseModel]] = {
     "refine": Refinement,
+    "ac": alternating.Circuit,
+    "em": transverse.Wave,
     "network": coupled.Network,
     "pic": pic.PIC,
     "grid": grid.Plan,
@@ -44,6 +48,8 @@ models: dict[str, type[BaseModel]] = {
     "sweep": studies.sweep.Batch,
 }
 solvers = {
+    "ac": alternating.simulate,
+    "em": transverse.simulate,
     "network": coupled.simulate,
     "pic": pic.simulate,
     "ensemble": studies.ensemble.simulate,
@@ -63,6 +69,8 @@ def compute(mode, data, path, snapshot):
                 windings=data.windings(),
                 checkpoint=snapshot,
             )
+        elif mode in ("plasma", "pic", "ensemble"):
+            result = solvers[mode](data, snapshot)
         elif mode == "grid":
             result = grid.simulate(data, snapshot)
         elif mode == "refine":
@@ -130,7 +138,7 @@ def run(job, data):
                 inputs = data.model_dump(exclude={"experiment"})
                 if "method" not in data.model_fields_set:
                     inputs.pop("method")
-                archive.save(inputs, data.experiment, output_data, "1.1.0", identifier)
+                archive.save(inputs, data.experiment, output_data, "1.2.0", identifier)
             elif mode == "refine":
                 archive.convergence(data.key, output_data)
                 identifier = data.key

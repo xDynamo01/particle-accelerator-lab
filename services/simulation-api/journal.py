@@ -41,7 +41,13 @@ class Snapshot:
         tmp.replace(self.path)
 
     def clear(self):
-        for c in [self, self.child("2"), self.child("4")]:
+        for c in [
+            self,
+            self.child("2"),
+            self.child("4"),
+            self.child("a"),
+            self.child("b"),
+        ]:
             c.path.unlink(missing_ok=True)
             c.path.with_suffix(".tmp").unlink(missing_ok=True)
 

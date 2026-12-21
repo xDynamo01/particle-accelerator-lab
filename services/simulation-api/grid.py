@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+import alternating
 import concept
 import coupled
 import energy
@@ -9,11 +10,14 @@ import ensemble
 import numpy as np
 import pic
 import plasma
+import transverse
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 router = APIRouter(prefix="/api/v1/grid")
 models: dict[str, type[BaseModel]] = {
+    "ac": alternating.Circuit,
+    "em": transverse.Wave,
     "energy": energy.Energy,
     "ensemble": ensemble.Ensemble,
     "plasma": plasma.Plasma,
@@ -22,6 +26,8 @@ models: dict[str, type[BaseModel]] = {
     "network": coupled.Network,
 }
 solvers = {
+    "ac": alternating.simulate,
+    "em": transverse.simulate,
     "energy": energy.simulate,
     "ensemble": ensemble.simulate,
     "plasma": plasma.simulate,
@@ -30,6 +36,8 @@ solvers = {
     "network": coupled.simulate,
 }
 axes = {
+    "ac": ["frequency", "resistance", "permeability", "capacitance"],
+    "em": ["ratio", "density", "step"],
     "energy": ["power", "conductance", "efficiency", "mass"],
     "ensemble": ["speed", "electric", "magnetic", "spread"],
     "plasma": ["alpha", "density", "temperature"],
@@ -41,7 +49,9 @@ axes = {
 
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
-    mode: Literal["energy", "ensemble", "plasma", "pic", "concept", "network"]
+    mode: Literal[
+        "ac", "em", "energy", "ensemble", "plasma", "pic", "concept", "network"
+    ]
     axis: str
     start: float
     stop: float
@@ -90,8 +100,10 @@ def evaluate(mode, d):
         )
     if mode == "plasma":
         return -r["fit_error"], r["wave_error"], r["wave_error"] <= 0.012
-    if mode == "pic":
-        return -abs(1 - r["omega"]), r["drift"], r["drift"] <= 0.02
+    if mode == "ac":
+        return r["factor"], r["error"], True
+    if mode in ("pic", "em"):
+        return -abs(1 - r["omega"] / r["reference"]), r["drift"], r["drift"] <= 0.02
     if mode == "network":
         return -max(max(row[1:-2]) for row in r["samples"]), r["residual_J"], True
     return r["low"], r["high"] - r["net"], not r["weak"] and not r["over"]

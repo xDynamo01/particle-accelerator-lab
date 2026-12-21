@@ -4,6 +4,7 @@ import { create } from "zustand";
 import {
   catalog,
   portDefaults,
+  acParameters,
   validGroups,
   useScene,
   type Part,
@@ -47,6 +48,14 @@ export function ModuleEditor({ part: p }: { part: Part }) {
     else alert("Referência circular ou nó ainda conectado.");
   }
   const node = p.node;
+  const params = acParameters[p.kind as keyof typeof acParameters];
+  const captions: Record<string, string> = {
+    rms: "Tensão eficaz · V",
+    frequency: "Frequência · Hz",
+    inductance: "Indutância no vácuo · H",
+    permeability: "Permeabilidade relativa",
+    capacitance: "Capacitância · F",
+  };
   return (
     <details className="jog" open={!!node}>
       <summary>Hierarquia e rede</summary>
@@ -67,6 +76,29 @@ export function ModuleEditor({ part: p }: { part: Part }) {
           )}
         </select>
       </label>
+      {params && (
+        <>
+          <strong>Ramo CA em série</strong>
+          {Object.entries(params).map(([k, v]) => (
+            <label key={k}>
+              {captions[k]}
+              <input
+                type="number"
+                step="any"
+                min={0}
+                key={p.id + k + String(p.circuit?.[k])}
+                defaultValue={p.circuit?.[k] ?? v}
+                onBlur={(e) => {
+                  const x = e.target.valueAsNumber;
+                  if (Number.isFinite(x) && x >= 0)
+                    patch({ circuit: { ...p.circuit, [k]: x } });
+                  else e.target.value = String(p.circuit?.[k] ?? v);
+                }}
+              />
+            </label>
+          ))}
+        </>
+      )}
       <label>
         Nó térmico
         <input

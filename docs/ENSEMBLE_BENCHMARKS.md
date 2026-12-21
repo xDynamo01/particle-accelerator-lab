@@ -4,6 +4,6 @@ Windows · AMD64 · Python 3.11.9 · NumPy 2.4.6. Mediana de três execuções a
 
 | Partículas | Uma thread (ms) | Duas threads (ms) | Razão 1 / 2 | Resultados iguais |
 |---:|---:|---:|---:|---|
-| 256 | 94.50 | 80.30 | 1.177 | Sim |
-| 2048 | 136.39 | 208.97 | 0.653 | Sim |
-| 16384 | 415.51 | 407.52 | 1.020 | Sim |
+| 256 | 83.92 | 83.93 | 1.000 | Sim |
+| 2048 | 137.97 | 195.14 | 0.707 | Sim |
+| 16384 | 430.33 | 354.27 | 1.215 | Sim |

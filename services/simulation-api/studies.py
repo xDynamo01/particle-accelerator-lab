@@ -36,7 +36,7 @@ def encode(record: dict) -> bytes:
     with h5py.File(stream, "w") as file:
         file.attrs["format"] = "ark-study/1"
         meta = record.copy()
-        for name in ["samples", "density", "phase", "field", "potential"]:
+        for name in ["samples", "density", "phase", "field", "potential", "ac"]:
             if name in meta:
                 ds = file.create_dataset(
                     name,
@@ -72,7 +72,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.1.0",
+        "app_version": "1.2.0",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -125,11 +125,23 @@ def report(record: dict) -> bytes:
         lines += [
             "|" + "|".join(f"{x:.9g}" for x in row) + "|" for row in record["samples"]
         ]
+    elif record["mode"] == "ac":
+        lines += [
+            "## RLC série e condução axial",
+            f"Corrente eficaz {record['amps']:.7g} A · potência ativa {record['power']:.7g} W · reativa {record['reactive']:.7g} var · fator de potência {record['factor']:.7g}",
+            f"Pico {record['peak']:.7g} K · resíduo {record['error']:.7g} J. Potência média, extremidades isotérmicas e propriedades constantes.",
+        ]
+    elif record["mode"] == "em":
+        lines += [
+            "## Onda transversal em plasma frio",
+            f"ω/ωp {record['omega']:.7g} · referência {record['reference']:.7g} · deriva {record['drift']:.5%}",
+            "Modo único linear de Maxwell e fluido eletrônico, sem colisões.",
+        ]
     elif record["mode"] == "pic":
         lines += [
             "## Plasma frio 3D periódico",
             f"ω/ωp {record['omega']:.7g} · deriva de energia {record['drift']:.5%} · defeito de carga {record['defect']:.4g}",
-            "Fundo iônico fixo. Apenas modo linear eletrostático. Potencial em V com média nula.",
+            f"Cargas positivas · {record['inputs'].get('ions', 'Fixos')} · referência {record.get('reference', 1):.6g}. Modo eletrostático. Potencial em V com média nula.",
         ]
     elif record["mode"] == "network":
         lines += [
@@ -154,7 +166,7 @@ def report(record: dict) -> bytes:
         ]
         for group in record["species"]:
             lines.append(
-                f"- {group['name']} · {group['initial']} iniciais, {group['remaining']} finais · {group['faces']}"
+                f"- {group['name']} · {group['initial']} iniciais, {group['remaining']} finais · {group['faces']} · colisões de pares {group.get('collisions', 0)}"
             )
     elif record["mode"] == "plasma":
         lines += [

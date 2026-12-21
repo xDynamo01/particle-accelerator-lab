@@ -23,3 +23,6 @@ npx.cmd playwright install chromium
 O script usa npm ci, uv.lock com CPython 3.11.14 x64 e o grupo release em .venv-release. Produz dist/ARK, ZIP e SHA-256. A opção -ReuseWeb exige build web atualizado. Para repetir apenas a montagem do ZIP com os mesmos binários, execute .venv-release/Scripts/python.exe apps/desktop/package_zip.py. A ordenação e as datas das entradas ZIP são fixas. Não se garante igualdade binária entre compilações em ambientes diferentes.
 
 O teste confere a soma, extrai o ZIP em .release, usa perfil descartável e porta própria e desativa a abertura automática. Inicia o executável com controlador, verifica a bancada e os seis estudos, incluindo o plasma periódico 3D no Chromium, restringe os pedidos da página ao servidor local, lê relatórios, verifica rejeição de origem externa e solicita encerramento. Os diretórios de teste ficam fora de dist.
+
+
+Na 1.2.0 o controlador acrescenta Participar de grade compartilhada. O usuário seleciona um plano validado na pasta de trabalho confiável. Os resultados ficam em uma subpasta identificada pelo plano e pela versão. Importe global.json em Grades de parâmetros. Veja ADR/003-shared.md. A verificação do pacote passou a incluir oito estudos.

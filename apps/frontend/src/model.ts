@@ -112,7 +112,30 @@ export const portDefaults: Port = {
   mass: 0,
 };
 export const modular = (kind: Kind) => Object.hasOwn(modules, kind);
+export const acParameters = {
+  ac: { rms: 10, frequency: 50 },
+  inductor: { inductance: 0.01, permeability: 1 },
+  capacitor: { capacitance: 0.001 },
+};
+export function seriesCircuit(parts: Part[]) {
+  const result: Record<string, number> = {};
+  for (const kind of ["ac", "inductor", "capacitor", "resistor"] as const) {
+    const components = parts.filter((p) => p.kind === kind);
+    if (components.length !== 1)
+      throw Error(
+        "Adicione exatamente uma peça de cada tipo na bancada · Fonte CA, Indutor, Capacitor e Resistor.",
+      );
+    const p = components[0];
+    if (kind === "resistor") {
+      if (!p.node?.resistance)
+        throw Error("Defina uma resistência positiva na carga do resistor.");
+      result.resistance = p.node.resistance;
+    } else Object.assign(result, acParameters[kind], p.circuit);
+  }
+  return result;
+}
 export type Part = {
+  circuit?: Record<string, number>;
   parent?: string;
   node?: Port;
   shape?: Shape;
@@ -268,6 +291,19 @@ export function validGroups(parts: Part[]) {
       if (seen.has(current.id) || !ids.has(current.parent)) return false;
       seen.add(current.id);
       current = ids.get(current.parent)!;
+    }
+    if (p.circuit !== undefined) {
+      const fields = acParameters[p.kind as keyof typeof acParameters];
+      if (
+        !fields ||
+        !p.circuit ||
+        Array.isArray(p.circuit) ||
+        typeof p.circuit !== "object" ||
+        !Object.entries(p.circuit).every(
+          ([k, v]) => Object.hasOwn(fields, k) && Number.isFinite(v) && v >= 0,
+        )
+      )
+        return false;
     }
     const node = p.node;
     return (

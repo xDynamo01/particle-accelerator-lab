@@ -72,7 +72,7 @@ def fit_mode(t: np.ndarray, signal: np.ndarray) -> dict:
     }
 
 
-def simulate(d: Plasma) -> dict:
+def simulate(d: Plasma, snapshot=None) -> dict:
     wp = float(np.sqrt(d.density * sc.e**2 / (sc.m_e * sc.epsilon_0)))
     thermal = float(np.sqrt(sc.e * d.temperature / sc.m_e))
     debye = thermal / wp
@@ -98,7 +98,11 @@ def simulate(d: Plasma) -> dict:
     steps = round(24 / d.dt)
     minimum = 0.0
     edge = 0.0
-    for i in range(steps + 1):
+    state = snapshot.load() if snapshot else []
+    if state:
+        saved, samples, frames, field, indices, minimum, edge = state
+        f = np.array(saved)
+    for i in range(len(samples), steps + 1):
         if i:
             f = drift(f)
             mid = poisson(f, dv, kx)
@@ -128,6 +132,8 @@ def simulate(d: Plasma) -> dict:
             frames.append((f - equilibrium).T.tolist())
             field.append((e * field_scale).tolist())
             indices.append(i)
+        if snapshot and i and i % (steps // 4) == 0 and i < steps:
+            snapshot.save([f.tolist(), samples, frames, field, indices, minimum, edge])
     a = np.array(samples)
     drift_energy = float(abs(a[:, 4] - a[0, 4]).max())
     return {

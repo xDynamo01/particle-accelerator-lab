@@ -263,3 +263,21 @@
 .hub th {
   background: #13263a;
 }
+
+.thermal-strip {
+  height: 34px;
+  border-radius: 3px;
+  box-shadow: 0 0 14px #41d6e630;
+  position: relative;
+  margin: 10px 0;
+}
+.thermal-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 2px,
+    #07182533 2px 3px
+  );
+}

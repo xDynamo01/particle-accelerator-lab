@@ -1,4 +1,4 @@
-param([string]$Zip="dist/ARK-1.1.0-win-x64.zip")
+param([string]$Zip="dist/ARK-1.2.0-win-x64.zip")
 $ErrorActionPreference="Stop"
 Set-Location (Resolve-Path "$PSScriptRoot/../..")
 $folder=Join-Path $PWD (".release/check-"+[Guid]::NewGuid().ToString("N"))
@@ -16,7 +16,7 @@ try {
         if ($proc.HasExited) {throw "Exited early"}
         try { $result=Invoke-RestMethod "$url/api/v1/health" -TimeoutSec 2;break } catch { Start-Sleep -Milliseconds 500 }
     }
-    if ($result.version -ne "1.1.0") {throw "Missing API"}
+    if ($result.version -ne "1.2.0") {throw "Missing API"}
     node apps/desktop/smoke.mjs $url
     if ($LASTEXITCODE) { throw "Browser test failed" }
 } finally {

@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.2.0
+
+Estudos RLC com condução 1D e onda eletromagnética linear. PIC com cargas positivas móveis, pares elásticos, reflexão com campos, recuperação por espécie e por malha, importação de camadas HDF5 e execução cooperativa de grades. A validação inclui três fluxos Firefox e doze comparações novas.
+
 ## 1.1.0
 
 Ampliamos a biblioteca e acrescentamos rede eletrotérmica, projetos, importação de séries, console e painel científico. A fila agora persiste no disco. O conjunto de partículas ganhou fronteiras, espalhamento opcional e divergência. Novos ambientes executam PIC 3D e grades particionadas. Consulte REVISAO-1.1.0.md.

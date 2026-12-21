@@ -19,7 +19,7 @@ import {
 } from "recharts";
 import { useLab } from "./Lab";
 import "./studies.css";
-import { make, useScene, type Part } from "./model";
+import { make, seriesCircuit, useScene, type Part } from "./model";
 type Option = string | number;
 type Input = Record<string, Option>;
 type Field = [string, string, Option, Option[]?];
@@ -244,6 +244,7 @@ type Ensemble = Data & {
     faces: number[];
     detections?: number[][];
     scattered_steps?: number;
+    collisions?: number;
     max_work_error_J: number;
   }[];
 };
@@ -414,9 +415,12 @@ function EnsembleView({ result: r }: { result: Ensemble }) {
         </tbody>
       </table>
       <small>
-        Caixa centrada na origem. O resíduo é medido por partícula sobrevivente
-        nos quadros registrados. As perdas retiram energia da população ativa.
-        Eventos de espalhamento registrados em{" "}
+        Caixa centrada na origem.{" "}
+        {r.species.reduce((s, g) => s + (g.collisions ?? 0), 0)} colisões
+        elásticas entre pares aleatórios da mesma espécie, sem resolução
+        espacial. O resíduo é medido por partícula sobrevivente nos quadros
+        registrados. As perdas retiram energia da população ativa. Eventos de
+        espalhamento registrados em{" "}
         {r.species.reduce((a, g) => a + (g.scattered_steps ?? 0), 0)} passos de
         partícula.
       </small>
@@ -461,10 +465,11 @@ const ensemble: Spec = {
     ["seed", "Semente", 42],
     [
       "boundary",
-      "Fronteira · reflexão requer E = B = 0",
+      "Fronteira da caixa",
       "Absorção",
       ["Absorção", "Reflexão", "Detector"],
     ],
+    ["pairs", "Colisões entre pares · Hz", 0],
     ["scattering", "Espalhamento · Hz", 0],
     ["workers", "Threads", 1, [1, 2]],
     ["speed", "Velocidade X · m/s", 300000],
@@ -936,6 +941,7 @@ const sweep: Spec = {
 };
 import Isosurface from "./Isosurface";
 type Pic = Data & {
+  reference?: number;
   potential: number[][][][];
   indices: number[];
   omega: number;
@@ -956,10 +962,12 @@ function Plasma3D({ r }: { r: Pic }) {
     <>
       <div className="metrics">
         <div>
-          ω/ωp · ref. 1<b>{fmt(r.omega, 5)}</b>
+          ω/ωp · ref. {fmt(r.reference ?? 1)}
+          <b>{fmt(r.omega, 5)}</b>
         </div>
         <div>
-          Erro relativo<b>{fmt(Math.abs(1 - r.omega) * 100)}%</b>
+          Erro relativo
+          <b>{fmt(Math.abs(1 - r.omega / (r.reference ?? 1)) * 100)}%</b>
         </div>
         <div>
           Deriva de energia<b>{fmt(100 * r.drift)}%</b>
@@ -970,7 +978,7 @@ function Plasma3D({ r }: { r: Pic }) {
       </div>
       <div className="limits">
         Malha periódica com uma macropartícula por célula no início.{" "}
-        {Math.abs(1 - r.omega) > 0.055 || r.drift > 0.02
+        {Math.abs(1 - r.omega / (r.reference ?? 1)) > 0.055 || r.drift > 0.02
           ? "Resolução insuficiente para erro de frequência ≤ 5,5% e deriva ≤ 2%. Refine a grade."
           : "Dentro dos limites de demonstração."}{" "}
         Lado {r.inputs.length} m · potencial médio nulo.
@@ -1032,8 +1040,9 @@ function Plasma3D({ r }: { r: Pic }) {
 const pic: Spec = {
   title: "Plasma 3D · PIC eletrostático",
   blurb:
-    "Oscilação fria periódica · íons imóveis e elétrons sem colisões. Sem magnetização ou reações.",
+    "Oscilação fria periódica · cargas positivas fixas ou móveis e elétrons sem colisões. Sem magnetização ou reações.",
   fields: [
+    ["ions", "Cargas positivas", "Fixos", ["Fixos", "Prótons", "Pósitrons"]],
     ["cells", "Células por eixo", 16, [8, 12, 16]],
     ["wave", "Modo", "XYZ", ["X", "XYZ"]],
     ["density", "Densidade · m⁻³", 1e10],
@@ -1043,7 +1052,176 @@ const pic: Spec = {
   ],
   render: (d) => <Plasma3D r={d as Pic} />,
 };
+type AC = Data & {
+  ac: number[][];
+  amps: number;
+  power: number;
+  reactive: number;
+  factor: number;
+  phase_deg: number;
+  peak: number;
+  error: number;
+};
+type EM = Data & {
+  omega: number;
+  reference: number;
+  length: number;
+  drift: number;
+  wp: number;
+};
+function CircuitView({ r }: { r: AC }) {
+  const [i, set] = useState(100);
+  const row = r.samples[i],
+    temps = row.slice(5),
+    base = Number(r.inputs.ambient),
+    length = Number(r.inputs.length);
+  const colors = temps.map(
+    (t) =>
+      "hsl(" + (190 - (160 * (t - base)) / (r.peak - base || 1)) + " 88% 58%)",
+  );
+  return (
+    <>
+      <div className="metrics">
+        <div>
+          Corrente eficaz · A<b>{fmt(r.amps)}</b>
+        </div>
+        <div>
+          Potência ativa · W<b>{fmt(r.power)}</b>
+        </div>
+        <div>
+          Potência reativa · var<b>{fmt(r.reactive)}</b>
+        </div>
+        <div>
+          Fator de potência<b>{fmt(r.factor)}</b>
+        </div>
+        <div>
+          Fase de Z · °<b>{fmt(r.phase_deg)}</b>
+        </div>
+        <div>
+          Resíduo máximo · J<b>{fmt(r.error)}</b>
+        </div>
+      </div>
+      <div className="limits">
+        RLC série ideal em regime permanente. A resistência dissipa a potência
+        média na barra homogênea. As extremidades permanecem a {fmt(base)} K. A
+        permeabilidade multiplica a indutância de referência sem saturação.
+      </div>
+      <h3>
+        Perfil térmico · {fmt(row[0])} s · centro a {fmt(row[1])} K
+      </h3>
+      <div
+        className="thermal-strip"
+        style={{
+          backgroundImage: "linear-gradient(90deg," + colors.join(",") + ")",
+        }}
+      />
+      <small>
+        0 a {fmt(length)} m · escala de {fmt(base)} a {fmt(r.peak)} K
+      </small>
+      <Scrub index={i} set={set} total={100} />
+      <div className="study-grid">
+        <Plot
+          series={temps.map((t, j) => [(j * length) / (temps.length - 1), t])}
+          column={1}
+          title="Temperatura · K"
+          time="Posição · m"
+        />
+        <Plot
+          series={r.samples}
+          column={3}
+          title="Energia removida · J"
+          cursor={row[0]}
+          color="#ffb000"
+        />
+        <Plot series={r.ac} column={1} title="Tensão instantânea · V" />
+        <Plot
+          series={r.ac}
+          column={2}
+          title="Corrente instantânea · A"
+          color="#ffb000"
+        />
+      </div>
+    </>
+  );
+}
+const ac: Spec = {
+  title: "Circuito CA e condução térmica",
+  blurb:
+    "Fonte senoidal, resistor, indutor e capacitor em série. Valores iniciais hipotéticos. A evolução da barra usa a potência média por ciclo.",
+  fields: [
+    ["rms", "Tensão eficaz · V", 10],
+    ["frequency", "Frequência · Hz", 50],
+    ["resistance", "Resistência · Ω", 10],
+    ["inductance", "Indutância no vácuo · H", 0.01],
+    ["permeability", "Permeabilidade relativa", 1],
+    ["capacitance", "Capacitância · F", 0.001],
+    ["length", "Comprimento · m", 0.1],
+    ["area", "Seção · m²", 0.0001],
+    ["conductivity", "Condutividade · W/(m K)", 100],
+    ["volumetric", "Capacidade · J/(m³ K)", 3e6],
+    ["ambient", "Extremidades · K", 300],
+    ["duration", "Duração · s", 60],
+    ["cells", "Intervalos", 32, [16, 32, 64]],
+  ],
+  render: (d) => <CircuitView r={d as AC} />,
+};
+const em: Spec = {
+  title: "Onda eletromagnética no plasma",
+  blurb:
+    "Modo transversal único em plasma frio linear. Íons imóveis, sem campo externo. As curvas mostram amplitudes espaciais de Fourier.",
+  fields: [
+    ["density", "Densidade · m⁻³", 1e10],
+    ["ratio", "Número de onda · ck/ωp", 1],
+    ["amplitude", "Amplitude elétrica · V/m", 1],
+    ["step", "Passo · ω Δt", 0.05],
+  ],
+  render: (d) => {
+    const r = d as EM;
+    return (
+      <>
+        <div className="metrics">
+          <div>
+            ω/ωp medido<b>{fmt(r.omega, 6)}</b>
+          </div>
+          <div>
+            Referência<b>{fmt(r.reference, 6)}</b>
+          </div>
+          <div>
+            Erro relativo
+            <b>{fmt(100 * Math.abs(1 - r.omega / r.reference))}%</b>
+          </div>
+          <div>
+            Deriva energética<b>{fmt(100 * r.drift)}%</b>
+          </div>
+        </div>
+        <div className="limits">
+          Comprimento de onda {fmt(r.length)} m · ωp = {fmt(r.wp)} rad/s ·
+          referência ω² = ωp² + c²k². Campos elétrico e magnético em quadratura
+          espacial.
+        </div>
+        <div className="study-grid">
+          {[
+            "Campo Ey · V/m",
+            "Campo Bz · T",
+            "Corrente Jy · A/m²",
+            "Energia média · J/m³",
+          ].map((title, i) => (
+            <Plot
+              key={title}
+              series={r.samples}
+              column={i + 1}
+              title={title}
+              color={i % 2 ? "#ffb000" : "#41d6e6"}
+            />
+          ))}
+        </div>
+      </>
+    );
+  },
+};
 const specs: Record<string, Spec> = {
+  ac,
+  em,
   pic,
   sweep,
   ensemble,
@@ -1100,6 +1278,25 @@ function indicators(mode: string, d: Data): Record<string, number | undefined> {
   const metrics: Record<string, number | undefined> = {
     "Tempo de cálculo · s": d.runtime_s,
   };
+  if (mode === "ac") {
+    const r = d as AC;
+    return {
+      ...metrics,
+      "Corrente · A": r.amps,
+      "Potência ativa · W": r.power,
+      "Temperatura · K": r.peak,
+      "Fator de potência": r.factor,
+    };
+  }
+  if (mode === "em") {
+    const r = d as EM;
+    return {
+      ...metrics,
+      "ω/ωp": r.omega,
+      Deriva: r.drift,
+      Referência: r.reference,
+    };
+  }
   if (mode === "energy") {
     const t = d as Thermal;
     return {
@@ -1269,9 +1466,16 @@ export default function Studies({
   const [error, warn] = useState("");
   const [rev, key] = useState(0);
   const draftKey = "ark.study.inputs." + mode;
+  function migrate(value: Input) {
+    if (!value) return value;
+    if (mode === "ensemble")
+      return { boundary: "Absorção", scattering: 0, pairs: 0, ...value };
+    if (mode === "pic") return { ions: "Fixos", ...value };
+    return value;
+  }
   const [draft, fill] = useState<Input | undefined>(() => {
     try {
-      const old = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+      const old = migrate(JSON.parse(localStorage.getItem(draftKey) ?? "null"));
       if (old && spec.fields.every(([k, , v]) => typeof old[k] === typeof v))
         return old;
     } catch {
@@ -1314,7 +1518,7 @@ export default function Studies({
     try {
       if (source.size > 32768) throw Error();
       const doc = JSON.parse(await source.text());
-      const values = doc.inputs;
+      const values = migrate(doc.inputs);
       if (
         doc.schema !== "ark-inputs/1" ||
         doc.mode !== mode ||
@@ -1340,7 +1544,7 @@ export default function Studies({
         throw Error();
       localStorage.setItem(draftKey, JSON.stringify(values));
       fill(values);
-      chooseAxis(values.parameter ?? "Corrente · A");
+      chooseAxis(String(values.parameter ?? "Corrente · A"));
       show(undefined);
       key((n) => n + 1);
       edit(false);
@@ -1428,6 +1632,31 @@ export default function Studies({
           void execute("/" + mode, inputs);
         }}
       >
+        {mode === "ac" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              try {
+                if (!form.current) return;
+                const values = {
+                  ...readInputs(form.current),
+                  ...seriesCircuit(useScene.getState().parts),
+                };
+                localStorage.setItem(draftKey, JSON.stringify(values));
+                fill(values);
+                show(undefined);
+                key((n) => n + 1);
+                warn("");
+                edit(false);
+              } catch (e) {
+                warn(String(e));
+              }
+            }}
+          >
+            Usar ramo em série da bancada
+          </button>
+        )}
         <h2>
           <SlidersHorizontal />
           Parâmetros

@@ -116,6 +116,55 @@ def launch():
     ttk.Button(
         body, text="Abrir dados e registros", command=lambda: os.startfile(home)
     ).pack(fill="x", pady=5)
+    from queue import SimpleQueue
+    from threading import Event
+    from tkinter import filedialog
+
+    import jobs
+    import shared
+    import studies
+
+    messages = SimpleQueue()
+    closing = Event()
+
+    def execute(plan):
+        if closing.is_set():
+            raise ValueError("Controlador fechado.")
+        key = jobs.submit("grid", plan.model_dump())["id"]
+        while not closing.wait(0.25):
+            row = jobs.status(key)
+            if row.get("result"):
+                return studies.read(row["result"])["samples"]
+            if row["state"] not in jobs.active:
+                raise ValueError(row.get("error", "Tarefa interrompida."))
+        raise ValueError("Controlador fechado.")
+
+    def worker(path):
+        try:
+            result = shared.participate(path, execute)
+            messages.put(
+                f"Grade reunida em {result}"
+                if result
+                else "Outras partes em execução. O último participante grava global.json."
+            )
+        except Exception as exc:
+            logger.exception("Grade compartilhada")
+            messages.put(f"Grade interrompida · {exc}")
+
+    def join():
+        path = filedialog.askopenfilename(
+            title="Escolha um plano confiável na pasta compartilhada",
+            filetypes=[("Plano JSON", "*.json")],
+        )
+        if path:
+            share.configure(state="disabled")
+            status.configure(text="Calculando partes livres. Acompanhe no console.")
+            Thread(target=worker, args=(Path(path),), daemon=True).start()
+
+    share = ttk.Button(
+        body, text="Participar de grade compartilhada", command=join, state="disabled"
+    )
+    share.pack(fill="x", pady=5)
     auto = tk.BooleanVar(value=bool(prefs.get("auto", True)))
     ttk.Checkbutton(body, text="Abrir navegador ao iniciar", variable=auto).pack(
         anchor="w"
@@ -139,6 +188,7 @@ def launch():
     ttk.Button(line, text="Salvar", command=save).pack(side="right")
 
     def close():
+        closing.set()
         server.should_exit = True
         root.destroy()
 
@@ -154,7 +204,11 @@ def launch():
             )
             button.configure(state="disabled")
         elif server.started:
+            if not messages.empty():
+                status.configure(text=messages.get())
+                share.configure(state="normal")
             if button.instate(["disabled"]):
+                share.configure(state="normal")
                 status.configure(text=f"Online em {url} · mantenha esta janela aberta.")
                 button.configure(state="normal")
                 if auto.get():

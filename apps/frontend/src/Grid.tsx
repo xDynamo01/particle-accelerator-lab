@@ -25,6 +25,21 @@ const modes = {
     "temperature",
     "density",
   ],
+  ac: [
+    "RLC série",
+    "Fator de potência · resíduo de energia (J).",
+    "frequency",
+    "resistance",
+    "permeability",
+    "capacitance",
+  ],
+  em: [
+    "Onda transversal",
+    "−Erro de frequência · deriva máxima de 2%.",
+    "ratio",
+    "density",
+    "step",
+  ],
   pic: [
     "Plasma 3D",
     "−Erro relativo de frequência · deriva de energia máxima de 2%.",
@@ -124,8 +139,10 @@ export default function Grid() {
       <h1>Grades de parâmetros</h1>
       <p>
         Parta de uma execução salva. Varie um parâmetro nas unidades do estudo e
-        maximize a pontuação em até 24 pontos. Para dividir o trabalho,
-        compartilhe o plano JSON e escolha partes diferentes em cada computador.
+        maximize a pontuação em até 24 pontos. Para dividir o trabalho, salve o
+        plano JSON e use Participar de grade compartilhada no controlador de
+        cada computador. Selecione o mesmo arquivo na pasta compartilhada.
+        Importe global.json em Unir resultados ou escolha partes manualmente.
       </p>
       <fieldset disabled={busy}>
         <select

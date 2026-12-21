@@ -1,14 +1,15 @@
-"""Cold periodic electrostatic PIC in three dimensions. Fixed ion background."""
+"""Cold periodic electrostatic PIC in three dimensions. Fixed or mobile positive species."""
 
 from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
-from scipy.constants import e, epsilon_0, m_e
+from scipy.constants import e, epsilon_0, m_e, m_p
 
 
 class PIC(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+    ions: Literal["Fixos", "Prótons", "Pósitrons"] = "Fixos"
     cells: Literal[8, 12, 16] = 12
     density: float = Field(default=1e10, ge=1e6, le=1e12)
     length: float = Field(default=0.01, ge=0.001, le=0.1)
@@ -29,7 +30,8 @@ def poisson(charge: np.ndarray):
     return np.fft.ifftn(phi).real, field
 
 
-def simulate(d: PIC) -> dict:
+def simulate(d: PIC, snapshot=None) -> dict:
+    ratio = {"Fixos": 0.0, "Prótons": m_e / m_p, "Pósitrons": 1.0}[d.ions]
     n = d.cells
     h = 2 * np.pi / n
     wp = np.sqrt(d.density * e**2 / (epsilon_0 * m_e))
@@ -39,6 +41,8 @@ def simulate(d: PIC) -> dict:
     xyz = (cells + 0.5) * h
     mode = np.array([1, 0, 0] if d.wave == "X" else [1, 1, 1])
     x = xyz + d.amplitude * np.sin(xyz @ mode)[:, None] * mode / (mode @ mode)
+    if ratio:
+        x = np.vstack((x, xyz))
     velocity = np.zeros_like(x)
     corners = np.indices((2, 2, 2)).reshape(3, -1).T
     phases = np.sin(xyz @ mode)
@@ -52,19 +56,30 @@ def simulate(d: PIC) -> dict:
         )
         idx = (base[:, None, :] + corners) % n
         ids = (idx[:, :, 0] * n + idx[:, :, 1]) * n + idx[:, :, 2]
-        rho = 1 - np.bincount(
-            ids.ravel(), weights=weights.ravel(), minlength=n**3
-        ).reshape((n, n, n))
+        signed = -weights.copy()
+        if ratio:
+            signed[n**3 :] *= -1
+        rho = np.bincount(ids.ravel(), weights=signed.ravel(), minlength=n**3).reshape(
+            (n, n, n)
+        )
+        if not ratio:
+            rho += 1
         potential, field = poisson(rho)
         acceleration = -np.einsum("ij,ijk->ik", weights, field.reshape(-1, 3)[ids])
+        if ratio:
+            acceleration[n**3 :] *= -ratio
         return acceleration, potential, field, rho
 
     steps = int(np.ceil(14 / d.dt))
     keep = np.linspace(0, steps, 21, dtype=int)
     volumes = []
     samples = []
+    state = snapshot.load() if snapshot else []
+    if state:
+        saved_x, saved_v, samples, volumes = state
+        x, velocity = np.array(saved_x), np.array(saved_v)
     a, pot, field, rho = calculate(x)
-    for i in range(steps + 1):
+    for i in range(len(samples), steps + 1):
         if i:
             velocity += a * d.dt / 2
             x = (x + d.dt * velocity) % (2 * np.pi)
@@ -72,9 +87,13 @@ def simulate(d: PIC) -> dict:
             velocity += a * d.dt / 2
         if np.max(np.linalg.norm(velocity, axis=1)) * wp * length >= 2997924.58:
             raise ValueError("Velocidade fora do regime clássico.")
-        delta = (x - xyz + np.pi) % (2 * np.pi) - np.pi
+        delta = (x[: n**3] - (x[n**3 :] if ratio else xyz) + np.pi) % (
+            2 * np.pi
+        ) - np.pi
         signal = 2 * np.mean((delta @ mode) * phases)
-        kinetic = 0.5 * np.mean(np.sum(velocity**2, axis=1))
+        kinetic = 0.5 * np.sum(velocity[: n**3] ** 2) / n**3
+        if ratio:
+            kinetic += 0.5 * np.sum(velocity[n**3 :] ** 2) / (ratio * n**3)
         electric = 0.5 * np.mean(np.sum(field**2, axis=3))
         samples.append(
             [
@@ -88,6 +107,8 @@ def simulate(d: PIC) -> dict:
         )
         if i in keep:
             volumes.append((pot * scale).tolist())
+        if snapshot and i and i % 60 == 0:
+            snapshot.save([x.tolist(), velocity.tolist(), samples, volumes])
     series = np.asarray(samples)
     s = series[:, 2]
     crossings = np.flatnonzero((s[:-1] > 0) & (s[1:] <= 0))
@@ -95,7 +116,8 @@ def simulate(d: PIC) -> dict:
     if len(times) < 2:
         raise ValueError("Período não resolvido.")
     return {
-        "model": "pic-periodic-3d/1",
+        "model": "pic-periodic-3d/2" if ratio else "pic-periodic-3d/1",
+        "reference": float(np.sqrt(1 + ratio)),
         "samples": series.tolist(),
         "columns": ["t_s", "wp_t", "mode", "max_V", "energy_J_m3", "charge_defect"],
         "potential": volumes,

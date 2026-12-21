@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import { useScene, parse } from "./model";
 import { useLab, loadExperiment, saveExperiment } from "./Lab";
 import { task } from "./tasks";
-import { Plot } from "./Studies";
+import { Heat, Plot } from "./Studies";
+import advanced from "../../../docs/ADVANCED.md?raw";
 import boris from "../../../docs/BENCHMARKS.md?raw";
 import field from "../../../docs/FIELD_BENCHMARKS.md?raw";
 import geometry from "../../../docs/GEOMETRY_BENCHMARKS.md?raw";
@@ -166,7 +167,7 @@ function Validation() {
         Relatórios da compilação local. Confira tolerâncias e modelos no
         diretório docs.
       </small>
-      {[boris, field, geometry, landau, speed].map((md, i) => {
+      {[boris, field, geometry, landau, advanced, speed].map((md, i) => {
         const rows = md
           .split("\n")
           .filter(
@@ -236,6 +237,82 @@ async function request(path: string, init?: RequestInit) {
     );
   return data;
 }
+function Layers({ entry }: { entry: Entry }) {
+  const [i, frame] = useState(0),
+    [z, plane] = useState(0);
+  const layers = entry.payload.volumes as
+    | {
+        potential?: number[][][][];
+        phase?: number[][][];
+        density?: number[][][];
+        field?: number[][];
+        ac?: number[][];
+      }
+    | undefined;
+  if (!layers) return null;
+  if (layers.ac)
+    return (
+      <Plot title="Corrente importada · A" column={2} series={layers.ac} />
+    );
+  const cubes = layers.potential;
+  const data = cubes ?? layers.density ?? layers.phase;
+  if (!data) return null;
+  const step = Math.min(i, data.length - 1);
+  const volume = cubes?.[step];
+  const index = volume ? Math.min(z, volume[0][0].length - 1) : 0;
+  const matrix = volume
+    ? volume[0].map((_, j) => volume.map((slice) => slice[j][index]))
+    : (layers.phase ?? layers.density)![step];
+  let max = 0;
+  for (const row of matrix)
+    for (const value of row) max = Math.max(max, Math.abs(value));
+  return (
+    <div style={{ maxWidth: 540 }}>
+      <h3>
+        {volume ? "Potencial" : layers.phase ? "Espaço de fase" : "Densidade"} ·
+        HDF5
+      </h3>
+      <label>
+        Quadro importado {step + 1}/{data.length}
+        <input
+          type="range"
+          min={0}
+          max={data.length - 1}
+          value={step}
+          onChange={(e) => frame(e.target.valueAsNumber)}
+        />
+      </label>
+      {volume && (
+        <label>
+          Plano Z · {index}
+          <input
+            type="range"
+            min={0}
+            max={volume[0][0].length - 1}
+            value={index}
+            onChange={(e) => plane(e.target.valueAsNumber)}
+          />
+        </label>
+      )}
+      <Heat
+        matrix={matrix}
+        peak={max}
+        min={layers.density ? 0 : -max}
+        x="X"
+        y={layers.phase ? "Velocidade" : "Y"}
+        unit={volume ? "V" : layers.phase ? "δf" : "partículas/m²"}
+      />
+      {layers.field?.[step] && (
+        <Plot
+          series={layers.field[step].map((v, k) => [k, v])}
+          title="Campo · V/m"
+          time="Célula"
+          column={1}
+        />
+      )}
+    </div>
+  );
+}
 function Projects({ open }: { open: (s: string) => void }) {
   const [list, rows] = useState<Row[]>([]),
     [selected, pick] = useState<Row>();
@@ -245,7 +322,16 @@ function Projects({ open }: { open: (s: string) => void }) {
     [busy, wait] = useState(false);
   const [series, plot] = useState<Entry>(),
     [column, choose] = useState(1);
-  const modes = ["ensemble", "plasma", "energy", "concept", "sweep", "pic"];
+  const modes = [
+    "ensemble",
+    "plasma",
+    "energy",
+    "concept",
+    "sweep",
+    "pic",
+    "ac",
+    "em",
+  ];
   const [mode, change] = useState("energy");
   useEffect(() => {
     request("")
@@ -488,9 +574,9 @@ function Projects({ open }: { open: (s: string) => void }) {
             </label>
           </fieldset>
           <small>
-            Importe somente arquivos A.R.K. de origem confiável. São lidas as
-            colunas numéricas de samples, sem substituir o histórico ou executar
-            o experimento.
+            Importe somente arquivos A.R.K. de origem confiável. São importadas
+            as séries, as camadas disponíveis e as entradas compatíveis. O
+            histórico permanece intacto.
           </small>
           <table>
             <tbody>
@@ -534,6 +620,7 @@ function Projects({ open }: { open: (s: string) => void }) {
           </table>
           {series && (
             <>
+              <Layers entry={series} />
               <select
                 aria-label="Coluna importada"
                 value={column}

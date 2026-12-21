@@ -15,3 +15,7 @@ concept.py usa o campo em segmentos de paths.py e um balanço estacionário sepa
 
 ## 1.1.0
 A montagem serializa a hierarquia lógica e portas térmicas com identificadores estáveis. Network converte nós ativos em uma entrada de coupled.py. A interface não deduz ligações elétricas pelos encaixes. A fila executa os cálculos em processos isolados e grava resultados em archive ou studies. journal persiste a fila e os pontos de recuperação. projects mantém documentos com controle de revisão. grid reparte os índices por resto da divisão e classifica os resultados localmente ou após a união dos arquivos. O servidor continua em loopback.
+
+
+## 1.2.0
+alternating.py e transverse.py usam o mesmo contrato de jobs e studies. O campo phase_deg é escalar e a matriz ac recebe as amostras periódicas do circuito. O leitor de projetos trata datasets numéricos e parâmetros como entradas separadas. O controlador delega a shared.py o bloqueio e a reunião de partes e à fila local o cálculo de cada parte. Consulte ADR/003-shared.md.

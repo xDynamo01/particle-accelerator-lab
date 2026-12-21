@@ -168,6 +168,8 @@ function App() {
           <option value="energy">Energia e calor</option>
           <option value="concept">A.R.K. conceitual</option>
           <option value="grid">Grades de parâmetros</option>
+          <option value="ac">Circuito CA e calor</option>
+          <option value="em">Onda eletromagnética</option>
           <option value="pic">Plasma 3D · PIC</option>
           <option value="projects">Projetos</option>
           <option value="console">Console e desempenho</option>
