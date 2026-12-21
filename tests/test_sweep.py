@@ -1,11 +1,11 @@
-from test_api import request
 import pytest
 from concept import Concept, simulate
 from sweep import Batch, optimize
+from test_api import request
 
 
 def test_rank(study_db):
-    data = dict(heat=40000, steps=5, budget=10)
+    data = {"heat": 40000, "steps": 5, "budget": 10}
     r = request("POST", "studies/sweep", json=data).json()
     assert r["samples"] == optimize(Batch(**data))["samples"]
     valid = [x for x in r["samples"] if x[-1]]
@@ -21,7 +21,8 @@ def test_rank(study_db):
 
 def test_budget(study_db):
     assert (
-        request("POST", "studies/sweep", json=dict(heat=1, budget=3)).status_code == 422
+        request("POST", "studies/sweep", json={"heat": 1, "budget": 3}).status_code
+        == 422
     )
     assert request("GET", "studies?mode=sweep").json() == []
     assert optimize(Batch(heat=1, max_load=0))["feasible"] == 0

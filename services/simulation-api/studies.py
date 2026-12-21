@@ -8,13 +8,13 @@ from uuid import uuid4
 
 import archive
 import concept
-import sweep
 import energy
 import ensemble
 import h5py  # type: ignore[import-untyped]
 import numpy as np
 import plasma
 import scipy
+import sweep
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -53,7 +53,9 @@ def encode(record: dict) -> bytes:
 
 
 def decode(image: bytes) -> dict:
-    with h5py.File(io.BytesIO(image), "r") as file:
+    with archive.validated(image, "ark-study/1") as file:
+        if "samples" not in file:
+            raise archive.CorruptImage()
         return {
             **json.loads(file["metadata"][()]),
             **{k: file[k][:].tolist() for k in file if k != "metadata"},
@@ -185,6 +187,7 @@ def report(record: dict) -> bytes:
 def export(key: str, fmt: str) -> Response:
     image = image_for(key)
     if fmt == "h5":
+        decode(image)
         content = image
         mime = "application/x-hdf5"
     elif fmt == "md":

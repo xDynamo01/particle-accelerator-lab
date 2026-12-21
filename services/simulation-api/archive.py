@@ -4,6 +4,7 @@ import io
 import itertools
 import json
 import os
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -134,12 +135,27 @@ def recent() -> list:
         ]
 
 
+class CorruptImage(Exception):
+    pass
+
+
+@contextmanager
+def validated(image: bytes, expected: str):
+    try:
+        with h5py.File(io.BytesIO(image), "r") as file:
+            if file.attrs.get("format") != expected:
+                raise CorruptImage()
+            yield file
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        raise CorruptImage() from exc
+
+
 def read(key: str) -> dict:
     with database().connect() as c:
         image = c.scalar(select(runs.c.image).where(runs.c.id == key))
     if image is None:
         raise KeyError(key)
-    with h5py.File(io.BytesIO(image), "r") as file:
+    with validated(image, "ark-runs/1") as file:
         group = file[key]
         return {
             **json.loads(group["metadata"][()]),

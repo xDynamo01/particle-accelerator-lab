@@ -1,9 +1,10 @@
 """Exhaustive bounded search over one or two closed windings and signed current."""
 
 from typing import Literal
+
 import numpy as np
-from pydantic import Field, model_validator
 from concept import BaseCase, Concept, curves, ledger, notice
+from pydantic import Field, model_validator
 
 
 class Batch(BaseCase):
@@ -56,9 +57,9 @@ def optimize(d: Batch) -> dict:
     )
     for rank, row in enumerate(valid, 1):
         row[-1] = rank
-    return dict(
-        model="ark-grid/1",
-        columns=[
+    return {
+        "model": "ark-grid/1",
+        "columns": [
             "current_A",
             "windings",
             "min_T",
@@ -71,9 +72,9 @@ def optimize(d: Batch) -> dict:
             "over",
             "rank",
         ],
-        samples=rows,
-        feasible=len(valid),
-    )
+        "samples": rows,
+        "feasible": len(valid),
+    }
 
 
 def summary(r: dict) -> list[str]:

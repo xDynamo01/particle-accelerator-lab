@@ -3,14 +3,22 @@ from typing import Annotated, Literal
 import archive
 import studies
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from magnetics import Windings
 from paths import trace
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="0.11.0")
+app = FastAPI(title="A.R.K.", version="1.0.0")
 app.include_router(studies.router)
+
+
+@app.exception_handler(archive.CorruptImage)
+async def corrupt_file(request, exc):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": "Registro HDF5 ilegível. Restaure uma cópia de segurança."},
+    )
 
 
 class Health(BaseModel):

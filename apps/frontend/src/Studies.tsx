@@ -74,9 +74,9 @@ export function Plot({
             stroke="#91a9bf"
           />
           <YAxis
-            width={78}
+            width={87}
             domain={["auto", "auto"]}
-            tickFormatter={(n) => fmt(n, 2)}
+            tickFormatter={(n) => fmt(n, 5)}
             fontSize={10}
             stroke="#91a9bf"
           />
@@ -612,9 +612,9 @@ const concept: Spec = {
     ["minor", "Raio menor · m", 0.36],
     ["turns", "Voltas", 12],
     ["count", "Hélices", 2, [1, 2]],
-    ["current", "Corrente por hélice · A", 1000],
-    ["resistance", "Resistência por hélice · Ω", 0.002],
-    ["source", "Fonte ou referência", "Exemplo hipotético"],
+    ["current", "Corrente/hélice · A", 1000],
+    ["resistance", "R por hélice · Ω", 0.002],
+    ["source", "Fonte ou referência", "Hipótese"],
     ["heat", "Calor externo · W", 40000],
     ["uncertainty", "Incerteza relativa ±", 0.1],
     ["capture", "Fração captada", 0.8],
@@ -827,9 +827,9 @@ async function query(path: string, inputs?: Input) {
         : data.detail
             ?.map(
               (e: { loc: string[]; msg: string }) =>
-                (Object.values(specs)
-                  .flatMap((spec) => spec.fields)
-                  .find((f) => f[0] === e.loc.at(-1))?.[1] ?? "Parâmetros") +
+                (specs[path.slice(1)]?.fields.find(
+                  (f) => f[0] === e.loc.at(-1),
+                )?.[1] ?? "Parâmetros") +
                 " · " +
                 e.msg
                   .replace("Input should be less than or equal to", "máximo")
@@ -910,6 +910,7 @@ export default function Studies({
           Parâmetros
         </h2>
         <fieldset
+          aria-label="Parâmetros do estudo"
           disabled={busy}
           key={rev + ":" + Boolean(mode === "ensemble" && species)}
           onChange={() => edit(true)}

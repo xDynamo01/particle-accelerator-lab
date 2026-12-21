@@ -1,5 +1,5 @@
 # Limites do laboratório
-Aplicação local de desenvolvimento para desktop. Sem instalador ou garantia para montagem e operação de dispositivos físicos.
+Aplicação local com distribuição portátil para Windows x64. Os resultados dos modelos simplificados não validam dispositivos físicos.
 
 ## M3
 Nove espécies tabeladas, 14 famílias de materiais, oito densidades nominais e Cp(T) documentado para cobre. Propriedades desconhecidas não são inferidas. Editor de perfis hipotéticos com Cp linear em intervalo limitado. Não há modelo de magnetização ou transporte em materiais. Nenhuma hipótese sobre estabilidade de espécies novas.
@@ -19,3 +19,8 @@ O histórico mostra as últimas 100 execuções e armazena as demais localmente 
 Ambientes independentes da montagem 3D, sem acoplamento implícito. O conjunto do M9 aceita uma ou duas espécies em Ex e Bz prescritos. Não há carga espacial. O M10 resolve o problema eletrostático coletivo em uma coordenada espacial e uma de velocidade, com elétrons sem colisões e íons imóveis. Os testes não validam plasma tridimensional, instabilidades gerais ou fusão. O M11 tem um único corpo de temperatura uniforme e rede elétrica ideal com armazenamento finito. Os limites são parâmetros do estudo, e não classificações de equipamentos. Consulte PLASMA.md, THERMAL.md e ENSEMBLE_BENCHMARKS.md.
 
 As rotas de estudo são síncronas em threads do servidor e têm tamanhos limitados. Não há fila isolada, cancelamento ou simulação distribuída. Trocar de ambiente durante uma execução não cancela o cálculo. Consulte o histórico após sua conclusão. Entradas editadas ainda não executadas não são salvas ao trocar de ambiente.
+
+## M12 a M15
+O calor externo é dado pelo usuário. Não há modelo de produção de energia nuclear. A varredura cobre correntes e número de hélices no modelo conceitual. Os demais solvers usam sessões individuais. Limites de campo são amostrados no círculo central. A incerteza térmica não inclui a validade física da hipótese ou o erro geométrico.
+
+A aplicação portátil foi verificada no Windows x64 local, com Chromium e WebGL de teste. Requer navegador compatível. Distribuição sem assinatura digital. O serviço aceita somente a máquina local e verifica origem no navegador. Outros processos locais têm acesso ao serviço. Use em conta confiável. O teste de retenção de memória cobre alocações Python no arquivo de estudos. Não cobre todas as bibliotecas nativas ou a memória da GPU. A revisão de teclado não é certificação de acessibilidade. O pacote principal JavaScript ainda gera aviso de tamanho no Vite.

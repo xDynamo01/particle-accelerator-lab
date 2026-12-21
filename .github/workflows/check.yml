@@ -23,3 +23,6 @@ jobs:
       - run: uv run python benchmarks/fields.py
       - run: uv run python benchmarks/geometry.py
       - run: uv run python benchmarks/landau.py
+
+      - run: ./apps/desktop/build.ps1 -ReuseWeb
+      - run: ./apps/desktop/smoke.ps1

@@ -1,3 +1,7 @@
+.study :is(input, select, button, a):focus-visible {
+  outline: 2px solid #58e3f7;
+  outline-offset: 2px;
+}
 .study {
   grid-column: 1/-1;
   grid-row: 2/-1;

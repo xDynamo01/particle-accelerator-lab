@@ -1,9 +1,10 @@
 """Prescribed heat and vacuum fields. No plasma or reaction source."""
 
 from typing import Annotated, Literal
+
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 from paths import Segments
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Fraction = Annotated[float, Field(ge=0, le=1)]
 Power = Annotated[float, Field(ge=0, le=1e12)]
@@ -49,13 +50,13 @@ def curves(d: Concept) -> tuple[list, np.ndarray]:
         (np.cos(angle), np.zeros_like(angle), np.sin(angle))
     )
     coils = [
-        dict(
-            kind="helix",
-            shape=dict(major=d.major, minor=d.minor, turns=d.turns, arc=360),
-            p=[0, 0, 0],
-            a=[0, j * np.pi / d.turns, 0],
-            current=d.current,
-        )
+        {
+            "kind": "helix",
+            "shape": {"major": d.major, "minor": d.minor, "turns": d.turns, "arc": 360},
+            "p": [0, 0, 0],
+            "a": [0, j * np.pi / d.turns, 0],
+            "current": d.current,
+        }
         for j in range(2)
     ]
     fields = []
@@ -76,20 +77,20 @@ def ledger(d: Concept, minimum: float) -> dict:
     magnets = d.count * d.resistance * d.current**2
     load = magnets + d.cryo + d.aux
     net = gross - load
-    return dict(
-        captured=captured,
-        rejected=d.heat - gross,
-        gross=gross,
-        magnets=magnets,
-        load=load,
-        net=net,
-        low=net - gross * d.uncertainty,
-        high=net + gross * d.uncertainty,
-        recirculation=load / gross if gross else None,
-        minimum=minimum,
-        over=load > d.max_load,
-        weak=minimum < d.min_field,
-    )
+    return {
+        "captured": captured,
+        "rejected": d.heat - gross,
+        "gross": gross,
+        "magnets": magnets,
+        "load": load,
+        "net": net,
+        "low": net - gross * d.uncertainty,
+        "high": net + gross * d.uncertainty,
+        "recirculation": load / gross if gross else None,
+        "minimum": minimum,
+        "over": load > d.max_load,
+        "weak": minimum < d.min_field,
+    }
 
 
 def simulate(d: Concept) -> dict:

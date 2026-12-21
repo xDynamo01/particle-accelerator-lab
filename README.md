@@ -1,4 +1,9 @@
 # A.R.K. Research Studio
+
+## Versão portátil 1.0.0 para Windows x64
+Extraia todo o ZIP e abra ARK.exe. Mantenha a janela de controle aberta. O navegador padrão precisa de WebGL 2. Consulte LEIA-ME.txt e docs/DESKTOP.md para dados, atualização e reconstrução. Na versão portátil, pule as instruções de desenvolvimento e use a bancada já aberta.
+
+## Desenvolvimento
 Na raiz, use Node 24, Python 3.11 e uv. Execute `uv sync --locked --python 3.11`, `npm ci` e `npm run dev`. Abra http://127.0.0.1:5179 e encerre com Ctrl+C. Após instalação o laboratório funciona localmente. Veja docs/DEVELOPMENT_PLAN.md e docs/TESTING.md.
 ## Primeiro experimento
 Execute Iniciar.cmd na raiz e abra o endereço acima. O exemplo inicial é uma linha de feixe geométrica. Clique na biblioteca ou arraste uma peça para a cena. Selecione pela cena ou pela lista inferior. Edite os eixos no inspetor e pressione Enter. Para alinhar as extremidades, escolha a peça anterior em Entrada axial. Mover uma peça pode desfazer o encaixe. O histórico abrange as peças.
@@ -30,3 +35,5 @@ No seletor superior, troque Bancada 3D por Conjunto de partículas, Plasma eletr
 - Energia e calor. Os valores iniciais são hipotéticos. Observe os avisos térmico e elétrico e o balanço em joules abaixo dos gráficos. A transição comanda a passagem de carga para descarga.
 
 Estudos separados da montagem. Consulte docs/PLASMA.md, docs/THERMAL.md e docs/KNOWN_LIMITATIONS.md.
+
+Em Ambiente, A.R.K. conceitual compara hélices, calcula um balanço a partir de calor fornecido e mostra o efeito da incerteza. Varredura e otimização avalia uma grade de correntes e duas geometrias. Consulte docs/CONCEPT.md. O exemplo hipotético não demonstra fusão.

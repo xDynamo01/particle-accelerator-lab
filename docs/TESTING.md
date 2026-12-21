@@ -8,3 +8,18 @@ Comandos na raiz do projeto no Windows. uv run pytest -q (34), npm test (7), npm
 
 ## Regressão local M11 no Windows
 49 testes em uv run pytest -q, 7 em npm test e 12 fluxos Chromium em npm run e2e. Ruff, mypy, ESLint, TypeScript e build aprovados. Verifique a física com uv run python benchmarks/validate.py, benchmarks/fields.py, benchmarks/geometry.py e benchmarks/landau.py usando o mesmo prefixo. Meça o desempenho à parte com uv run python benchmarks/ensembles.py. A CI remota não foi executada.
+
+## Versão 1.0.0 no Windows x64
+
+A regressão local inclui 59 casos em uv run pytest -q, 7 em npm test e 15 fluxos em npm run e2e. Os scripts validate, fields, geometry e landau cobrem 36 comparações numéricas. O relatório ENSEMBLE_BENCHMARKS.md registra os tempos de ensembles.py e a igualdade dos resultados nas duas contagens de threads. Ruff, mypy services, ESLint, tsc e Vite fazem parte da verificação.
+
+O teste test_release.py injeta uma imagem truncada e uma inválida em banco temporário, confirma resposta 409 inclusive na exportação e permite nova gravação. Com tracemalloc mede a diferença de memória Python viva após mais 25 ciclos de codificação e leitura HDF5, depois de 50 ciclos de aquecimento e coleta de lixo. O teto de regressão é 256 KiB. Os testes de navegador verificam rótulos acessíveis, foco por Tab e envio por Enter. A inspeção visual do ambiente conceitual levou ao aumento de precisão no eixo do campo.
+
+O teste do executável usa apps/desktop/smoke.ps1. Ver DESKTOP.md. A auditoria local npm audit e pip-audit não indicou vulnerabilidades conhecidas nas dependências consultadas. Para repetir a auditoria Python após a compilação, use no PowerShell:
+
+```powershell
+uv pip freeze --python .venv-release/Scripts/python.exe | Set-Content -Encoding ascii .actual.log
+uvx pip-audit --no-deps --disable-pip -r .actual.log
+```
+
+Essas verificações não auditam o Windows, o navegador ou todos os componentes nativos. A CI remota não foi executada nesta entrega.

@@ -1,6 +1,6 @@
+import concept
 import pytest
 from test_api import request
-import concept
 
 
 def test_ledger(study_db):

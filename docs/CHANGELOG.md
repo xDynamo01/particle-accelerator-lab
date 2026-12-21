@@ -23,3 +23,6 @@ M9 concluído. Quatro testes Python e um fluxo Chromium passaram. O ensaio de tr
 M10 concluído no escopo Vlasov–Poisson 1D1V. Cinco testes Python, 18 casos de Landau e um fluxo de navegador passaram. Ver PLASMA.md e LANDAU.md.
 
 M11 concluído no domínio de um corpo térmico, uma carga e uma reserva elétrica finita. Ver THERMAL.md. Seis testes Python e um fluxo Chromium validaram balanço, limites, degraus elétricos e eficiência. Arquivos CSV, HDF5 e relatórios Markdown nos três ambientes. Regressão final de 68 testes locais aprovada. O Vite ainda emite aviso de tamanho do pacote principal.
+
+## 1.0.0
+M12 adiciona o estudo de hélices e balanços com referência externa e incerteza. M13 inclui lotes, classificação e relatórios automáticos. M14 distribui um controlador com serviço local e preferências. M15 inclui verificação do ZIP extraído, navegação por teclado, tratamento de HDF5 corrompido, análise de memória, auditorias e revisão dos limites científicos.

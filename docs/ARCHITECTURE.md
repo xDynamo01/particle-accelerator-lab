@@ -8,3 +8,6 @@ Os modelos em presets.json são compartilhados pelo editor e pelos testes. archi
 
 ## Estudos
 Studies.tsx é carregado sob demanda pelo seletor de ambiente. studies.py valida as requisições com os modelos de entrada de ensemble.py, plasma.py e energy.py. As funções simulate são independentes de HTTP e de persistência. A tabela studies separa resultados com esquemas de colunas diferentes da tabela runs antiga. A imagem HDF5 é gravada em uma transação SQLite. Os estudos preservam entradas, identificador e versão do modelo, NumPy, SciPy e hora UTC. Não se misturam séries com semântica distinta no comparador do M7.
+
+## Balanço e distribuição
+concept.py usa o campo em segmentos de paths.py e um balanço estacionário separado do modelo transitório. sweep.py reusa o cálculo por unidade de corrente e classifica os candidatos sujeitos às restrições. O controlador em apps/desktop inicia a mesma aplicação ASGI com recursos estáticos e banco do perfil. Consulte CONCEPT.md e DESKTOP.md.
