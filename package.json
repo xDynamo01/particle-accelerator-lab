@@ -2,7 +2,7 @@
   "name": "ark-research-studio",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "scripts": {
     "api": "uv run uvicorn api:app --app-dir services/simulation-api --port 8019",
     "web": "vite apps/frontend --port 5179 --strictPort",

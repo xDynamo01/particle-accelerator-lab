@@ -1,0 +1,177 @@
+"""Windows controller. Data lives outside the replaceable distribution."""
+
+import json
+import logging
+import os
+import sys
+import tkinter as tk
+import webbrowser
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from threading import Thread
+from tkinter import messagebox, ttk
+
+home = Path(
+    os.environ.get("ARK_HOME", Path(os.environ["LOCALAPPDATA"]) / "ARK Research Studio")
+).resolve()
+home.mkdir(exist_ok=True, parents=True)
+os.environ["ARK_DB"] = str(home / "runs.sqlite3")
+logger = logging.getLogger("ark.desktop")
+settings = home / "settings.json"
+logging.basicConfig(
+    level=logging.INFO,
+    handlers=[
+        RotatingFileHandler(
+            home / "ark.log", maxBytes=1000000, backupCount=3, encoding="utf8"
+        )
+    ],
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+
+def launch():
+    import uvicorn
+    from api import app
+    from fastapi.staticfiles import StaticFiles
+    from starlette.responses import PlainTextResponse
+
+    assets = (
+        Path(sys._MEIPASS) / "web"
+        if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    )
+    app.mount("/", StaticFiles(directory=assets, html=True))
+    prefs = {}
+    if settings.exists():
+        try:
+            prefs = json.loads(settings.read_text(encoding="utf8"))
+            if (
+                not isinstance(prefs, dict)
+                or type(prefs.get("port")) is not int
+                or not 1024 <= prefs["port"] <= 65535
+            ):
+                raise ValueError("Invalid port")
+        except (ValueError, OSError):
+            logger.exception("Invalid settings")
+            prefs = {}
+    port = prefs.get("port", 8764)
+    host = f"127.0.0.1:{port}"
+    url = f"http://{host}"
+
+    @app.middleware("http")
+    async def local(request, call_next):
+        if (
+            request.headers.get("host") != host
+            or request.headers.get("origin", url) != url
+            or request.headers.get("sec-fetch-site") == "cross-site"
+        ):
+            return PlainTextResponse("Origem inválida", status_code=403)
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            loop="asyncio",
+            http="h11",
+            ws="none",
+            lifespan="on",
+            log_config=None,
+            access_log=False,
+            proxy_headers=False,
+        )
+    )
+    if "--headless" in sys.argv:
+        server.run()
+        return
+    root = tk.Tk()
+    root.title("A.R.K. Research Studio")
+    root.resizable(False, False)
+    root.report_callback_exception = lambda *exc: logger.error(
+        "Controller", exc_info=exc
+    )
+    body = ttk.Frame(root, padding=22)
+    body.pack()
+    ttk.Label(
+        body,
+        text=f"A.R.K.   /   Research Studio   {app.version}",
+        font=("Segoe UI", 15, "bold"),
+    ).pack(anchor="w")
+    status = ttk.Label(body, text="Iniciando serviço local…", wraplength=380)
+    status.pack(anchor="w", pady=12)
+
+    def show():
+        webbrowser.open(url)
+
+    button = ttk.Button(body, text="Abrir laboratório", command=show, state="disabled")
+    button.pack(fill="x")
+    ttk.Button(
+        body, text="Abrir dados e registros", command=lambda: os.startfile(home)
+    ).pack(fill="x", pady=5)
+    auto = tk.BooleanVar(value=bool(prefs.get("auto", True)))
+    ttk.Checkbutton(body, text="Abrir navegador ao iniciar", variable=auto).pack(
+        anchor="w"
+    )
+    line = ttk.Frame(body)
+    line.pack(fill="x", pady=8)
+    ttk.Label(line, text="Porta no próximo início").pack(side="left")
+    value = ttk.Entry(line, width=8)
+    value.insert(0, str(port))
+    value.pack(side="left", padx=8)
+
+    def save():
+        if not value.get().isdecimal() or not 1024 <= int(value.get()) <= 65535:
+            messagebox.showerror("A.R.K.", "Informe uma porta de 1024 a 65535.")
+            return
+        settings.write_text(
+            json.dumps({"port": int(value.get()), "auto": auto.get()}), encoding="utf8"
+        )
+        status.configure(text="Preferências salvas. Reinicie para aplicar.")
+
+    ttk.Button(line, text="Salvar", command=save).pack(side="right")
+
+    def close():
+        server.should_exit = True
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", close)
+    ttk.Button(body, text="Encerrar serviço e sair", command=close).pack(fill="x")
+    thread = Thread(target=server.run)
+    thread.start()
+
+    def check():
+        if not thread.is_alive():
+            status.configure(
+                text=f"Serviço indisponível. Verifique a porta {port} e o arquivo ark.log."
+            )
+            button.configure(state="disabled")
+        elif server.started:
+            if button.instate(["disabled"]):
+                status.configure(text=f"Online em {url} · mantenha esta janela aberta.")
+                button.configure(state="normal")
+                if auto.get():
+                    show()
+            root.after(1000, check)
+        else:
+            root.after(150, check)
+
+    root.after(100, check)
+    root.mainloop()
+    server.should_exit = True
+    thread.join()
+
+
+if __name__ == "__main__":
+    try:
+        launch()
+    except Exception:
+        logger.exception("Startup")
+        if "--headless" not in sys.argv:
+            messagebox.showerror(
+                "A.R.K.", f"Falha ao iniciar. Consulte {home / 'ark.log'}"
+            )
+        sys.exit(1)

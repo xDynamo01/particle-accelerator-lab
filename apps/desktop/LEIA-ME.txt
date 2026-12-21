@@ -1,0 +1,9 @@
+A.R.K. Research Studio 1.0.0 | Windows x64
+
+Extraia a pasta completa em um local gravável. Execute ARK.exe e mantenha a janela de controle aberta. O laboratório abre no navegador padrão com WebGL 2. Se necessário, clique em Abrir laboratório. O cálculo ocorre no computador. A porta inicial é 8764. Para mudar, salve a preferência e reinicie.
+
+Na bancada clique em Simular para testar a trajetória. Use Salvar e Abrir para trocar projetos JSON. O seletor Ambiente dá acesso aos estudos independentes. Comece pelos exemplos e consulte docs/CONCEPT.md antes de interpretar o balanço hipotético. Não há previsão de ignição ou ganho nuclear.
+
+Para sair, salve o projeto e encerre o serviço na janela de controle. O rascunho depende do navegador e da porta. O histórico SQLite, as preferências e o registro de falhas ark.log ficam em %LOCALAPPDATA%\ARK Research Studio. A pasta pode ser aberta pelo controlador. Não compartilhe esses arquivos sem revisar seu conteúdo.
+
+Atualização manual. Encerre o serviço, faça uma cópia da pasta de dados, exporte seus JSONs e extraia a nova versão em outra pasta. Preserve a antiga até verificar o histórico. Confira a soma SHA-256 do ZIP contra o arquivo .sha256 recebido de uma fonte confiável. Este pacote local não tem assinatura digital ou atualização automática.

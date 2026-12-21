@@ -1,6 +1,6 @@
 [project]
 name="ark-research-studio"
-version="0.1.0"
+version="1.0.0"
 requires-python=">=3.11,<3.13"
 dependencies=["fastapi","uvicorn","numpy","scipy","pint","h5py","sqlalchemy","pydantic>=2"]
 [dependency-groups]
@@ -10,6 +10,9 @@ dev=[
     "ruff",
     "mypy",
     "scipy-stubs>=1.17.1.5",
+]
+release = [
+    "pyinstaller>=6.22.3",
 ]
 [tool.pytest.ini_options]
 pythonpath=["services/simulation-api","packages","benchmarks"]
