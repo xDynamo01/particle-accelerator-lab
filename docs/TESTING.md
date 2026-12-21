@@ -1,5 +1,5 @@
 Execute uv run pytest, uv run ruff check, uv run mypy services, npm run lint, npm test e npm run build. Instale Chromium com npx playwright install chromium e rode npm run e2e. Use portas 5179 e 8019 livres. Documente alterações de modelo com domínio, equações, referência, unidades, tolerância e evidência de teste.
-Última execução local no Windows com 7 testes Pytest, 4 Vitest e 4 Playwright aprovados. Ruff, mypy, ESLint e build passaram. Aviso de tamanho do bundle documentado em PERFORMANCE.md. O script uv run python benchmarks/validate.py confirmou sete comparações adicionais.
+Execução histórica no Windows com 7 testes Pytest, 4 Vitest e 4 Playwright aprovados. Ruff, mypy, ESLint e build passaram. Aviso de tamanho do bundle documentado em PERFORMANCE.md. O script uv run python benchmarks/validate.py confirmou sete comparações adicionais.
 
 Regressão M5 no Windows. uv run pytest -q (20), npm test (6), npm run e2e -- --workers=1 (6), uv run python benchmarks/validate.py (7 comparações), uv run python benchmarks/fields.py (8 comparações). Relatórios reproduzíveis na pasta docs. Para a verificação estática, uv run ruff check, uv run mypy services, npm run lint e npm run build. CI remota não executada.
 
@@ -23,3 +23,8 @@ uvx pip-audit --no-deps --disable-pip -r .actual.log
 ```
 
 Essas verificações não auditam o Windows, o navegador ou todos os componentes nativos. A CI remota não foi executada nesta entrega.
+
+## Revisão 1.0.1 no Windows x64
+A suíte inclui 62 casos Python, 8 testes Vitest e 21 fluxos Playwright. O teste de fila cancela uma execução em curso e outra em espera e verifica que só a terceira é gravada. O teste de inspeção altera câmera, plano, opacidade e apresentação sem mudar a coordenada física. A regressão de parâmetros rejeita um arquivo danificado sem substituir o formulário, recupera um rascunho e importa o JSON válido. O teste de captura verifica downloads de PNG e WebM. O script desktop valida também RK4 e os controles de inspeção no pacote extraído.
+
+Um teste inicial de inspeção excedeu o tempo ao localizar a lista de vistas pelo texto completo do rótulo. A reprodução direta confirmou o nome acessível da lista. O controle recebeu rótulo explícito e o teste passou a identificá-lo por função e nome. O Vite emite aviso de tamanho. Os avisos do PyInstaller sobre importações opcionais constam da revisão. Não houve publicação ou execução da CI remota.

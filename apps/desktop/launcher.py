@@ -2,6 +2,7 @@
 
 import json
 import logging
+import multiprocessing
 import os
 import sys
 import tkinter as tk
@@ -10,6 +11,9 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from threading import Thread
 from tkinter import messagebox, ttk
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
 
 home = Path(
     os.environ.get("ARK_HOME", Path(os.environ["LOCALAPPDATA"]) / "ARK Research Studio")

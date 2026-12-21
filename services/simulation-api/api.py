@@ -1,6 +1,9 @@
+import time
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 import archive
+import jobs
 import studies
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse, Response
@@ -9,7 +12,15 @@ from paths import trace
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    jobs.stop()
+
+
+app = FastAPI(title="A.R.K.", version="1.0.1", lifespan=lifespan)
+app.include_router(jobs.router)
 app.include_router(studies.router)
 
 
@@ -124,6 +135,7 @@ def field_line(data: Trace) -> dict:
 
 
 class Run(Assembly):
+    method: Literal["boris", "rk4"] = "boris"
     experiment: str | None = Field(default=None, max_length=250000)
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
     mass: float = Field(ge=1e-35, le=1)
@@ -140,9 +152,13 @@ class Run(Assembly):
 def run(data: Run) -> dict:
     try:
         inputs = data.model_dump(exclude={"experiment"})
+        if "method" not in data.model_fields_set:
+            inputs.pop("method")
+        start = time.perf_counter()
         result = solve(
             **data.model_dump(exclude={"coils", "experiment"}), windings=data.windings()
         )
+        result["runtime_s"] = time.perf_counter() - start
         if data.experiment is not None:
             result["id"] = archive.save(inputs, data.experiment, result, app.version)
         return result

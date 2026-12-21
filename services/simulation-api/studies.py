@@ -70,6 +70,7 @@ def save(mode: str, data: BaseModel, result: dict) -> dict:
         "id": identifier,
         "created": stamp,
         "mode": mode,
+        "app_version": "1.0.1",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -174,6 +175,7 @@ def report(record: dict) -> bytes:
             lines.append(f"| {label} | {value:.10g} |")
     lines += [
         "",
+        f"Aplicação {record.get('app_version', 'anterior a 1.0.1')} · tempo do solver (s) {record.get('runtime_s', 'não medido')}",
         "## Entradas",
         "",
         "    " + json.dumps(record["inputs"], ensure_ascii=False),

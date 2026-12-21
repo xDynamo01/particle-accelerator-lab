@@ -198,3 +198,23 @@
   max-height: 145px;
   overflow: auto;
 }
+
+.comparison {
+  margin: 10px 0;
+  font-size: 12px;
+  color: #b7cada;
+  overflow-wrap: anywhere;
+}
+.comparison summary {
+  color: var(--cyan);
+  cursor: pointer;
+  padding: 6px 0;
+}
+.comparison select {
+  background: #102037;
+  color: #d6ecff;
+  padding: 6px;
+}
+.study fieldset input:read-only {
+  opacity: 0.6;
+}

@@ -170,6 +170,7 @@ export function parse(raw: string) {
         valid(p.a) &&
         valid(p.p),
     ) ||
+    ambiguous(doc.parts) ||
     new Set(doc.parts.map((p: Part) => p.id)).size !== doc.parts.length
   )
     throw Error("Montagem inválida");
@@ -226,6 +227,26 @@ export function attach(a: Part, b: Part, parts: Part[]) {
     throw Error("Conexão ambígua");
   return next;
 }
+export function moveAlong(
+  part: Part,
+  axis: number,
+  distance: number,
+  local: boolean,
+): Part {
+  const delta = new Vector3().setComponent(axis, distance);
+  if (local) delta.applyEuler(new Euler(...part.a));
+  const p = new Vector3(...part.p).add(delta).toArray();
+  if (!p.every((v) => Number.isFinite(v) && Math.abs(v) <= 10000))
+    throw Error("Deslocamento fora da bancada.");
+  return { ...part, p };
+}
+export function ambiguous(parts: Part[]) {
+  return parts.some(
+    (a) =>
+      parts.filter((b) => linked(a, b)).length > 1 ||
+      parts.filter((b) => linked(b, a)).length > 1,
+  );
+}
 type Store = {
   parts: Part[];
   selected: string;
@@ -262,6 +283,9 @@ export const useScene = create<Store>((set) => ({
       s.past.length
         ? {
             parts: s.past.at(-1)!,
+            selected: s.past.at(-1)!.some((p) => p.id === s.selected)
+              ? s.selected
+              : (s.past.at(-1)![0]?.id ?? ""),
             past: s.past.slice(0, -1),
             future: [s.parts, ...s.future],
           }
@@ -272,6 +296,9 @@ export const useScene = create<Store>((set) => ({
       s.future.length
         ? {
             parts: s.future[0],
+            selected: s.future[0].some((p) => p.id === s.selected)
+              ? s.selected
+              : (s.future[0][0]?.id ?? ""),
             future: s.future.slice(1),
             past: [...s.past, s.parts],
           }

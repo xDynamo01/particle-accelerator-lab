@@ -26,3 +26,13 @@ def test_budget(study_db):
     )
     assert request("GET", "studies?mode=sweep").json() == []
     assert optimize(Batch(heat=1, max_load=0))["feasible"] == 0
+
+
+def test_heat_axis():
+    batch = Batch(parameter="Calor · W", heat=0, current=500, steps=3, stop=40000)
+    r = optimize(batch)
+    assert r["columns"][0] == "heat_W"
+    for row in r["samples"]:
+        assert row[4] == pytest.approx(row[0] * 0.24 - 3000 - row[1] * 500)
+    with pytest.raises(ValueError):
+        Batch(parameter="Calor · W", heat=1, start=-1)

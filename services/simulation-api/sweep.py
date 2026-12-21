@@ -8,6 +8,8 @@ from pydantic import Field, model_validator
 
 
 class Batch(BaseCase):
+    parameter: Literal["Corrente · A", "Calor · W"] = "Corrente · A"
+    current: float = Field(default=1000, ge=-1e6, le=1e6)
     start: float = Field(default=0, ge=-1e6, le=1e6)
     stop: float = Field(default=2000, ge=-1e6, le=1e6)
     steps: int = Field(default=11, ge=2, le=200)
@@ -20,8 +22,10 @@ class Batch(BaseCase):
             raise ValueError(
                 "Orçamento insuficiente. Reserve duas avaliações por ponto."
             )
+        if self.parameter == "Calor · W" and self.start < 0:
+            raise ValueError("Calor inicial deve ser não negativo.")
         if self.start >= self.stop:
-            raise ValueError("Corrente final deve exceder a inicial.")
+            raise ValueError("Fim deve exceder o início.")
         return self
 
 
@@ -31,13 +35,16 @@ def optimize(d: Batch) -> dict:
     minimum = fields[1].min(axis=1)
     delta = np.abs(fields[1] - fields[0]).max(axis=1)
     rows = []
-    for current in np.linspace(d.start, d.stop, d.steps):
+    thermal = d.parameter == "Calor · W"
+    for value in np.linspace(d.start, d.stop, d.steps):
+        current = d.current if thermal else float(value)
+        heat = float(value) if thermal else d.heat
         for n in (1, 2):
-            job = base.model_copy(update={"count": n, "current": float(current)})
+            job = base.model_copy(update={"count": n, "current": current, "heat": heat})
             r = ledger(job, float(minimum[n - 1] * abs(current)))
             rows.append(
                 [
-                    float(current),
+                    float(value),
                     n,
                     r["minimum"],
                     r["load"],
@@ -58,9 +65,9 @@ def optimize(d: Batch) -> dict:
     for rank, row in enumerate(valid, 1):
         row[-1] = rank
     return {
-        "model": "ark-grid/1",
+        "model": "ark-grid/2",
         "columns": [
-            "current_A",
+            "heat_W" if thermal else "current_A",
             "windings",
             "min_T",
             "load_W",
@@ -86,7 +93,7 @@ def summary(r: dict) -> list[str]:
         f"Objetivo máximo de {d['objective']} · {r['feasible']} admissíveis em {len(r['samples'])} avaliações de {d['budget']} permitidas.",
         f"Restrições de campo ≥ {d['min_field']} T e consumo ≤ {d['max_load']} W. Posição 0 indica exclusão. ΔB compara 32 e 64 segmentos por volta.",
         "",
-        "| Posição | I (A) | Hélices | B mín (T) | Consumo (W) | Saldo (W) | Inferior (W) | Superior (W) | ΔB (T) | B baixo | Excesso |",
+        f"| Posição | {d.get('parameter', 'Corrente · A')} | Hélices | B mín (T) | Consumo (W) | Saldo (W) | Inferior (W) | Superior (W) | ΔB (T) | B baixo | Excesso |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
         *[
             "| " + " | ".join(f"{x:.8g}" for x in [row[-1], *row[:-1]]) + " |"

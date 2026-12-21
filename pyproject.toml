@@ -1,8 +1,18 @@
 [project]
 name="ark-research-studio"
-version="1.0.0"
+version="1.0.1"
 requires-python=">=3.11,<3.13"
-dependencies=["fastapi","uvicorn","numpy","scipy","pint","h5py","sqlalchemy","pydantic>=2"]
+dependencies=[
+    "fastapi",
+    "uvicorn",
+    "numpy",
+    "scipy",
+    "pint",
+    "h5py",
+    "sqlalchemy",
+    "pydantic>=2",
+    "psutil>=7.2.2",
+]
 [dependency-groups]
 dev=[
     "pytest",
@@ -10,6 +20,7 @@ dev=[
     "ruff",
     "mypy",
     "scipy-stubs>=1.17.1.5",
+    "types-psutil>=7.2.2.20261217",
 ]
 release = [
     "pyinstaller>=6.22.3",

@@ -20,9 +20,18 @@ type Check = {
 };
 type RecordData = Row &
   Result & {
+    runtime_s?: number;
     experiment: unknown;
     convergence: Check | null;
-    inputs: { steps: number; dt: number };
+    inputs: {
+      steps: number;
+      dt: number;
+      mass: number;
+      charge: number;
+      magnetic: number[];
+      electric: number[];
+      velocity: number[];
+    };
   };
 const units = [
   "Tempo · s",
@@ -46,6 +55,18 @@ async function request(path: string, post = false) {
 }
 function Stats({ data, name }: { data: RecordData; name: string }) {
   const end = data.samples.at(-1)!;
+  const { velocity: v, magnetic: b, electric, mass, charge } = data.inputs;
+  const B = Math.hypot(...b);
+  const radius =
+    data.reference && charge && B && electric.every((x) => x === 0)
+      ? (mass *
+          Math.hypot(
+            v[1] * b[2] - v[2] * b[1],
+            v[2] * b[0] - v[0] * b[2],
+            v[0] * b[1] - v[1] * b[0],
+          )) /
+        (Math.abs(charge) * B * B)
+      : null;
   return (
     <div>
       <strong>
@@ -56,6 +77,18 @@ function Stats({ data, name }: { data: RecordData; name: string }) {
       </small>
       <small>
         Final {exp(end[0])} s · K {exp(end[7])} J
+      </small>
+      <small>
+        {data.model} ·{" "}
+        {data.runtime_s === undefined
+          ? "tempo indisponível"
+          : exp(data.runtime_s) + " s de cálculo"}
+      </small>
+      <small>
+        |B externo| {exp(B)} T
+        {radius !== null && Number.isFinite(radius)
+          ? " · raio de Larmor " + exp(radius) + " m"
+          : ""}
       </small>
       <small>Resíduo máx. {exp(data.max_residual_J)} J</small>
       <small>

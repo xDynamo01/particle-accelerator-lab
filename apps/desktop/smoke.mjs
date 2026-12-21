@@ -21,12 +21,28 @@ try {
   await expect(page.getByText("API online")).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
   await page.getByRole("tab", { name: /telemetria/ }).click();
+  await page.getByLabel("Solver", { exact: true }).selectOption("rk4");
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/api/v1/run")),
     page.getByRole("button", { name: "Simular" }).click(),
   ]);
   expect(response.ok()).toBeTruthy();
   expect((await response.json()).samples.length).toBeGreaterThan(2);
+  await page.getByTitle("Inspecionar montagem").click();
+  await page
+    .getByRole("combobox", { name: "Vista", exact: true })
+    .selectOption("Frontal");
+  await page.getByLabel("Plano de corte").selectOption("XY");
+  await page.getByLabel("Opacidade").fill(".75");
+  await page.getByLabel("Explodir").fill(".2");
+  await page.getByLabel("Medir até").selectOption({ index: 1 });
+  await expect(page.getByText(/Entre origens/)).toBeVisible();
+  await expect(page.getByText(/Vista explodida/)).toBeVisible();
+  await page.getByText("Redefinir vista").click();
+  await page.getByTitle("Inspecionar montagem").click();
+  await page.getByTitle("Restaurar câmera").click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: ".release/desktop101.png" });
   const mode = page.getByLabel("Ambiente", { exact: true });
   for (const name of ["ensemble", "plasma", "energy", "concept", "sweep"]) {
     await mode.selectOption(name);

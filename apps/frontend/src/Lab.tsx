@@ -35,6 +35,7 @@ export type Result = {
   model: string;
 };
 type Config = {
+  method?: "rk4" | "boris";
   name?: string;
   species: string;
   label?: string;
@@ -65,6 +66,7 @@ type Lab = {
   result?: Result;
   index: number;
   playing: boolean;
+  speed: number;
   error: string;
   busy: boolean;
 };
@@ -73,6 +75,7 @@ export const useLab = create<Lab>(() => ({
   config: defaults,
   index: 0,
   playing: false,
+  speed: 1,
   error: "",
   busy: false,
 }));
@@ -91,6 +94,7 @@ const keys = ["position", "velocity", "electric", "magnetic"] as const;
 function valid(c: Config) {
   return (
     c &&
+    (c.method === undefined || c.method === "boris" || c.method === "rk4") &&
     (c.name === undefined || labelOK(c.name)) &&
     typeof c.species === "string" &&
     [
@@ -137,7 +141,10 @@ export function loadExperiment(raw: string) {
     throw Error("Catálogo incompatível");
   if (
     (doc.solver !== undefined &&
-      !["boris-classical/1", "boris-filaments/1"].includes(doc.solver)) ||
+      (!["boris-classical/1", "boris-filaments/1", "rk4-uniform/1"].includes(
+        doc.solver,
+      ) ||
+        (config?.method === "rk4") !== (doc.solver === "rk4-uniform/1"))) ||
     !valid(config)
   )
     throw Error();
@@ -152,13 +159,19 @@ export function loadExperiment(raw: string) {
 }
 export function saveExperiment(parts: Part[]) {
   const { config, data } = useLab.getState();
-  if (!valid(config)) return null;
+  if (!valid(config) || (config.method === "rk4" && sources(parts).length))
+    return null;
   const species = data?.species[config.species];
   return JSON.stringify(
     {
       schema: 1,
       parts,
-      solver: sources(parts).length ? "boris-filaments/1" : "boris-classical/1",
+      solver:
+        config.method === "rk4"
+          ? "rk4-uniform/1"
+          : sources(parts).length
+            ? "boris-filaments/1"
+            : "boris-classical/1",
       catalog: 2,
       config: species
         ? { ...config, mass: species.mass, charge: species.charge }
@@ -172,7 +185,11 @@ useLab.subscribe((s, prev) => {
   if (s.config !== prev.config && valid(s.config))
     localStorage.setItem(
       "ark.config",
-      JSON.stringify({ solver: "boris-classical/1", config: s.config }),
+      JSON.stringify({
+        solver:
+          s.config.method === "rk4" ? "rk4-uniform/1" : "boris-classical/1",
+        config: s.config,
+      }),
     );
 });
 try {
@@ -319,6 +336,12 @@ export function Material({ part }: { part: Part }) {
 export async function run() {
   const id = generation;
   const coils = sources(useScene.getState().parts);
+  if (coils.length && useLab.getState().config.method === "rk4") {
+    set({
+      error: "RK4 exige campos uniformes. Escolha Boris ou zere as correntes.",
+    });
+    return;
+  }
   if (coils.length > 24) {
     set({ error: "Limite de 24 componentes com corrente." });
     return;
@@ -344,6 +367,7 @@ export async function run() {
         dt,
         steps,
         coils,
+        method: c.method,
         experiment,
         mass: particle.mass,
         charge: particle.charge,
@@ -366,6 +390,7 @@ export async function run() {
   }
 }
 export function Playback() {
+  const speed = useLab((s) => s.speed);
   const playing = useLab((s) => s.playing);
   useEffect(() => {
     if (!playing) return;
@@ -376,12 +401,12 @@ export function Playback() {
     const timer = setInterval(() => {
       const i = Math.min(
         last,
-        index + Math.floor(((performance.now() - start) * last) / 6000),
+        index + Math.floor(((performance.now() - start) * last * speed) / 6000),
       );
       set({ index: i, playing: i < last });
     }, 40);
     return () => clearInterval(timer);
-  }, [playing]);
+  }, [playing, speed]);
   return null;
 }
 type Custom = { label: string; mass: number; charge: number };
@@ -397,6 +422,7 @@ export function Experiment() {
     error,
     result,
     playing,
+    speed,
     index,
     revision,
   } = useLab();
@@ -540,6 +566,21 @@ export function Experiment() {
               onChange={(e) => patch({ steps: e.target.valueAsNumber })}
             />
           </label>
+          <label>
+            Solver
+            <select
+              aria-label="Solver"
+              value={c.method ?? "boris"}
+              onChange={(e) =>
+                patch({ method: e.target.value === "rk4" ? "rk4" : "boris" })
+              }
+            >
+              <option value="boris">Boris</option>
+              <option value="rk4" disabled={!!count}>
+                RK4 uniforme
+              </option>
+            </select>
+          </label>
           <button className="run" disabled={!data} onClick={run}>
             <Play />
             {busy ? "Calculando…" : "Simular"}
@@ -547,7 +588,7 @@ export function Experiment() {
         </div>
       </fieldset>
       <small>
-        Boris clássico ·{" "}
+        {c.method === "rk4" ? "RK4 uniforme" : "Boris clássico"} ·{" "}
         {count
           ? count +
             " bobinas + campos externos · referência uniforme indisponível"
@@ -583,6 +624,17 @@ export function Experiment() {
           >
             <Square />
           </button>
+          <select
+            aria-label="Velocidade da reprodução"
+            value={speed}
+            onChange={(e) => set({ speed: Number(e.target.value) })}
+          >
+            {[0.25, 0.5, 1, 2, 4].map((x) => (
+              <option key={x} value={x}>
+                {x}×
+              </option>
+            ))}
+          </select>
           <input
             type="range"
             aria-label="Amostra"

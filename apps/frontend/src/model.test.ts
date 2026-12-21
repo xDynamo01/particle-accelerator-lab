@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import {
+  moveAlong,
+  ambiguous,
   initial,
   attach,
   linked,
@@ -32,4 +34,14 @@ it("undo and redo", () => {
   expect(useScene.getState().parts).toEqual(initial);
   s.redo();
   expect(useScene.getState().parts).toEqual([]);
+});
+
+it("distinguishes world axes from local offsets and rejects double connections", () => {
+  const part = make("tube", 0);
+  part.a[2] = Math.PI / 2;
+  expect(moveAlong(part, 0, 2, true).p[1]).toBeCloseTo(2);
+  expect(moveAlong(part, 0, 2, false).p[0]).toBe(2);
+  const copy = { ...initial[1], id: "copy" };
+  expect(ambiguous([...initial, copy])).toBe(true);
+  expect(() => parse(serialize([...initial, copy]))).toThrow();
 });

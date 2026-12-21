@@ -1,0 +1,7 @@
+# 002 · Execução local dos estudos
+
+Decisão em 1.0.1. Os estudos M9 a M13 aceitam requisições síncronas existentes e um caminho assíncrono usado na interface. Uma fila FIFO local controla um processo filho por vez para manter o uso de memória previsível. A criação usa [multiprocessing com spawn](https://docs.python.org/3/library/multiprocessing.html) e o controlador chama [freeze_support para o executável](https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html). O processo filho resolve as equações sem acessar o banco. O processo principal valida a transição para gravação antes de salvar uma única transação.
+
+São aceitas oito tarefas ativas, com até 300 s de execução por tarefa. O consumo é uma amostra da memória residente do filho em intervalos aproximados de 100 ms. Não é a memória total do sistema. O tempo do solver exclui a inicialização e a gravação. O cancelamento não interrompe uma transação já iniciada. Progresso por etapa, sem percentuais estimados. A fila e os estados desaparecem ao encerrar. O histórico de resultados permanece no disco. A implementação destina-se ao servidor local de processo único.
+
+A inicialização do interpretador por execução tem custo observável para cálculos curtos. O isolamento permite descartar uma tarefa sem interromper o serviço local. A bancada de partícula única e a análise de convergência permanecem no caminho de requisição direta.

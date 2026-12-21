@@ -1,6 +1,6 @@
 # A.R.K. Research Studio
 
-## Versão portátil 1.0.0 para Windows x64
+## Versão portátil 1.0.1 para Windows x64
 Extraia todo o ZIP e abra ARK.exe. Mantenha a janela de controle aberta. O navegador padrão precisa de WebGL 2. Consulte LEIA-ME.txt e docs/DESKTOP.md para dados, atualização e reconstrução. Na versão portátil, pule as instruções de desenvolvimento e use a bancada já aberta.
 
 ## Desenvolvimento
@@ -37,3 +37,9 @@ No seletor superior, troque Bancada 3D por Conjunto de partículas, Plasma eletr
 Estudos separados da montagem. Consulte docs/PLASMA.md, docs/THERMAL.md e docs/KNOWN_LIMITATIONS.md.
 
 Em Ambiente, A.R.K. conceitual compara hélices, calcula um balanço a partir de calor fornecido e mostra o efeito da incerteza. Varredura e otimização avalia uma grade de correntes e duas geometrias. Consulte docs/CONCEPT.md. O exemplo hipotético não demonstra fusão.
+
+## Recursos da revisão 1.0.1
+
+Use o campo no cabeçalho para nomear o experimento. Em Partícula e telemetria escolha Boris ou RK4 uniforme e ajuste a velocidade da reprodução após simular. A barra da cena alterna a câmera, abre Inspecionar montagem, salva a cena PNG, grava até 60 segundos em WebM e mostra os vetores normalizados. A gravação usa apenas o canvas e depende do suporte do navegador. Os eixos de deslocamento local ou global ficam em Propriedades. As medidas entre origens usam as coordenadas físicas mesmo em vista explodida.
+
+Nos estudos, use os ícones na barra Parâmetros para salvar e abrir arquivos de entrada JSON no mesmo ambiente. Confira os valores e execute para validar os limites do modelo. Use Cancelar estudo antes da gravação ou abra Comparar com outro estudo para conferir indicadores e diferenças de parâmetros. Consulte docs/REVISAO-1.0.1.md.

@@ -26,3 +26,6 @@ M11 concluído no domínio de um corpo térmico, uma carga e uma reserva elétri
 
 ## 1.0.0
 M12 adiciona o estudo de hélices e balanços com referência externa e incerteza. M13 inclui lotes, classificação e relatórios automáticos. M14 distribui um controlador com serviço local e preferências. M15 inclui verificação do ZIP extraído, navegação por teclado, tratamento de HDF5 corrompido, análise de memória, auditorias e revisão dos limites científicos.
+
+## 1.0.1
+Revisão por requisito em REVISAO-1.0.1.md. Adiciona RK4 uniforme, fila de estudos isolados, cancelamento, estimativa de memória, comparação entre estudos, varredura térmica, arquivos de parâmetros, recuperação de rascunho, projeções, medição, cortes, transparência, vista explodida e exportação PNG e WebM. Corrige preferências inválidas, portas conectadas a mais de uma peça, identificação de solver e documentação desatualizada.

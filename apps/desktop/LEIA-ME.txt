@@ -1,4 +1,4 @@
-A.R.K. Research Studio 1.0.0 | Windows x64
+A.R.K. Research Studio 1.0.1 | Windows x64
 
 Extraia a pasta completa em um local gravável. Execute ARK.exe e mantenha a janela de controle aberta. O laboratório abre no navegador padrão com WebGL 2. Se necessário, clique em Abrir laboratório. O cálculo ocorre no computador. A porta inicial é 8764. Para mudar, salve a preferência e reinicie.
 

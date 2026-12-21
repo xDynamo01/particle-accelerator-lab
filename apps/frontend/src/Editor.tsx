@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { loadExperiment, saveExperiment } from "./Lab";
 import {
+  moveAlong,
+  ambiguous,
   useScene,
   parse,
   make,
@@ -29,6 +31,8 @@ export function add(kind: Kind) {
   if (parts.length >= 100) return alert("Limite de 100 peças");
   const p = make(kind, 0);
   p.p[2] = parts.length ? Math.max(...parts.map((p) => p.p[2])) + 1.5 : 0;
+  if (p.p[2] > 10000 || ambiguous([...parts, p]))
+    return alert("Posição inicial indisponível.");
   commit([...parts, p], p.id);
 }
 export function Tools() {
@@ -93,7 +97,17 @@ export function Tools() {
 export function Edit({ part }: { part: Part }) {
   const { parts, commit } = useScene();
   const [snap, toggle] = useState(false);
-  const change = (p: Part) => commit(parts.map((q) => (q.id === p.id ? p : q)));
+  const [local, space] = useState(true);
+  const [step, increment] = useState("0.25");
+  const change = (p: Part) => {
+    const next = parts.map((q) => (q.id === p.id ? p : q));
+    if (ambiguous(next)) {
+      alert("Uma porta axial não pode ter duas conexões.");
+      return false;
+    }
+    commit(next);
+    return true;
+  };
   const targets = parts.filter(
     (p) =>
       p.id !== part.id &&
@@ -110,6 +124,10 @@ export function Edit({ part }: { part: Part }) {
             const copy = structuredClone(part);
             copy.id = crypto.randomUUID();
             copy.p[2] += 1.5;
+            if (copy.p[2] > 10000 || ambiguous([...parts, copy]))
+              return alert(
+                "Posição da cópia inválida. Mova a peça antes de duplicar.",
+              );
             commit([...parts, copy], copy.id);
           }}
         >
@@ -158,7 +176,7 @@ export function Edit({ part }: { part: Part }) {
                     const v = structuredClone(part);
                     v[k][i] = snap && k === "p" ? Math.round(x * 4) / 4 : x;
                     e.target.value = String(v[k][i]);
-                    if (n !== v[k][i]) change(v);
+                    if (n !== v[k][i] && !change(v)) e.target.value = String(n);
                   }}
                 />
               </label>
@@ -175,6 +193,49 @@ export function Edit({ part }: { part: Part }) {
         />
         Ajustar a 0,25 m
       </label>
+      <details className="jog">
+        <summary>Deslocamento por eixo</summary>
+        <label>
+          Referência{" "}
+          <select
+            value={local ? "local" : "global"}
+            onChange={(e) => space(e.target.value === "local")}
+          >
+            <option value="local">Local</option>
+            <option value="global">Global</option>
+          </select>
+        </label>
+        <label>
+          Incremento · m{" "}
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={step}
+            onChange={(e) => increment(e.target.value)}
+          />
+        </label>
+        <div className="flex actions">
+          {["X", "Y", "Z"].map((axis, i) =>
+            [-1, 1].map((sign) => (
+              <button
+                key={axis + sign}
+                disabled={!(Number(step) > 0)}
+                onClick={() => {
+                  try {
+                    change(moveAlong(part, i, Number(step) * sign, local));
+                  } catch {
+                    alert("Deslocamento fora da bancada.");
+                  }
+                }}
+              >
+                {sign > 0 ? "+" : "−"}
+                {axis}
+              </button>
+            )),
+          )}
+        </div>
+      </details>
       {inlet(part) && (
         <>
           <h3>Entrada axial</h3>

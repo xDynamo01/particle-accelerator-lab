@@ -23,3 +23,9 @@ Campos prescritos Eₓ e Bz uniformes em SI. Até duas espécies do catálogo. P
 Uma partícula sai quando a extremidade do passo alcança qualquer face da caixa. A primeira face é estimada pela intersecção da corda e pode perder cruzamentos tangenciais dentro do passo. Inicialização externa é rejeitada. O histograma XY (40×40) divide as contagens pela área física da célula. Cada amostra representa uma partícula, sem peso macroscópico. Centro e raio RMS são das sobreviventes. Quando a população zera, essas colunas são sentinelas zero e o raio aparece sem valor na interface. Não há colisões, carga espacial, plasma coletivo ou acoplamento às peças 3D. Até 41 quadros por execução. Comparação com o Boris escalar, perdas e determinismo em tests/test_ensemble.py.
 
 As equações, janelas de validade, unidades e referências dos ambientes M10 e M11 estão em PLASMA.md e THERMAL.md, respectivamente.
+
+## Integração selecionável em 1.0.1
+
+A bancada usa Boris por padrão. A alternativa rk4-uniform/1 aplica [Runge–Kutta clássico de quarta ordem](https://fncbook.com/rk/) ao estado (x,v), com derivada (v, q(E + v × B)/m). A cada Δt em segundos, as quatro avaliações usam o início, dois estados intermediários a meio passo e o fim. Os pesos são 1, 2, 2 e 1 divididos por 6. O solver exige campos uniformes estáticos em V/m e T, velocidade amostrada abaixo de 0,01 c e |q| |B| Δt/m ≤ 0,05. Corrente ativa em bobina impede seu uso. Não preserva exatamente a energia em tempo longo. Compare o resíduo e o erro contra a solução uniforme.
+
+O raio de Larmor exibido em Análise usa m |v₀ × B| / (|q| |B|²) em metros, somente para B uniforme não nulo, E zero e carga não nula. A estimativa de Richardson divide a diferença das duas malhas mais finas por 2ᵖ − 1, quando a ordem observada difere em até 0,2 da ordem esperada p (2 em Boris e 4 em RK4).

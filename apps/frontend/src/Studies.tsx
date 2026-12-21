@@ -1,5 +1,12 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import { Download, Play, SlidersHorizontal, History } from "lucide-react";
+import {
+  FolderOpen,
+  Save,
+  Download,
+  Play,
+  SlidersHorizontal,
+  History,
+} from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -22,6 +29,7 @@ type Data = Row & {
   inputs: Input;
   samples: number[][];
   columns: string[];
+  runtime_s?: number;
 };
 type Spec = {
   title: string;
@@ -703,7 +711,7 @@ const concept: Spec = {
 };
 const sweep: Spec = {
   title: "Varredura e otimização",
-  blurb: "Compare uma e duas hélices por corrente. " + caution,
+  blurb: "Compare uma e duas hélices na grade escolhida. " + caution,
   fields: [
     [
       "objective",
@@ -711,15 +719,17 @@ const sweep: Spec = {
       "Saldo inferior",
       ["Saldo inferior", "Campo mínimo"],
     ],
-    ["start", "Início · A", 0],
-    ["stop", "Fim · A", 2000],
+    ["parameter", "Variar", "Corrente · A", ["Corrente · A", "Calor · W"]],
+    ["start", "Início", 0],
+    ["stop", "Fim", 2000],
     ["steps", "Pontos", 11],
     ["budget", "Orçamento de avaliações", 50],
-    ...concept.fields.filter(([k]) => k !== "count" && k !== "current"),
+    ...concept.fields.filter(([k]) => k !== "count"),
   ],
   render: (r) => {
     const rows = [...r.samples].sort((a, b) => (a[10] || 401) - (b[10] || 401));
     const best = rows[0];
+    const axis = String(r.inputs.parameter ?? "Corrente · A");
     return (
       <>
         <div className="metrics">
@@ -733,7 +743,7 @@ const sweep: Spec = {
             Admissíveis<b>{rows.filter((x) => x[10]).length}</b>
           </div>
           <div>
-            Corrente ótima · A<b>{best[10] ? fmt(best[0]) : "—"}</b>
+            {axis} · ótimo<b>{best[10] ? fmt(best[0]) : "—"}</b>
           </div>
           <div>
             Hélices<b>{best[10] ? best[1] : "—"}</b>
@@ -753,7 +763,7 @@ const sweep: Spec = {
               key={n}
               title={n + " × hélice · saldo inferior em W"}
               series={r.samples.filter((x) => x[1] === n)}
-              time="Corrente · A"
+              time={axis}
               column={5}
             />
           ))}
@@ -764,7 +774,7 @@ const sweep: Spec = {
               <tr>
                 {[
                   "Posição",
-                  "A",
+                  axis,
                   "Hélices",
                   "B mín · T",
                   "Carga · W",
@@ -808,9 +818,17 @@ const specs: Record<string, Spec> = {
   energy,
   concept,
 };
-async function query(path: string, inputs?: Input) {
+const jobs = "/api/v1/jobs";
+type Job = {
+  id: string;
+  state: "queued" | "running" | "saving" | "done" | "failed" | "cancelled";
+  peak_mb: number;
+  result?: string;
+  error?: string;
+};
+async function query(path: string, inputs?: Input, root = base) {
   const r = await fetch(
-    base + path,
+    (inputs ? jobs : root) + path,
     inputs
       ? {
           method: "POST",
@@ -844,6 +862,154 @@ async function query(path: string, inputs?: Input) {
     );
   return data;
 }
+function indicators(mode: string, d: Data): Record<string, number | undefined> {
+  const last = d.samples.at(-1)!;
+  const metrics: Record<string, number | undefined> = {
+    "Tempo de cálculo · s": d.runtime_s,
+  };
+  if (mode === "energy") {
+    const t = d as Thermal;
+    return {
+      ...metrics,
+      "Temperatura máxima · K": t.peak_temperature,
+      "Consumo da rede · J": last[5],
+      "Perda de armazenamento · J": last[8],
+      "Calor removido · J": last[10],
+      "Resíduo máximo · J": t.max_residual,
+    };
+  }
+  if (mode === "concept") {
+    const r = d as Design;
+    return {
+      ...metrics,
+      "Campo mínimo · T": r.minimum,
+      "Consumo · W": r.load,
+      "Saldo · W": r.net,
+      "Calor não convertido · W": r.rejected,
+      "Diferença de malha · T": r.discrepancy,
+    };
+  }
+  if (mode === "ensemble")
+    return {
+      ...metrics,
+      "Partículas perdidas": last[2],
+      "Energia cinética final · J": last[3],
+      "Dispersão espacial RMS · m": last[1] ? last[7] : undefined,
+    };
+  if (mode === "plasma") {
+    const r = d as Plasma;
+    return {
+      ...metrics,
+      "Frequência normalizada": r.omega,
+      "Amortecimento normalizado": r.gamma,
+      "Desvio de massa": r.mass_error,
+      "Erro do ajuste": r.fit_error,
+    };
+  }
+  const best = d.samples.find((x) => x[10] === 1);
+  return {
+    ...metrics,
+    Avaliações: d.samples.length,
+    Admissíveis: d.samples.filter((x) => x[10] > 0).length,
+    "Saldo inferior ótimo · W": best?.[5],
+    "Campo mínimo do ótimo · T": best?.[2],
+  };
+}
+function Compare({ mode, a, rows }: { mode: string; a: Data; rows: Row[] }) {
+  const [key, select] = useState("");
+  const [other, setOther] = useState<Data>();
+  const [error, warn] = useState("");
+  useEffect(() => {
+    let current = true;
+    if (key)
+      query("/" + key)
+        .then((data) => {
+          if (current) setOther(data);
+        })
+        .catch((e) => {
+          if (current) warn(String(e));
+        });
+    return () => {
+      current = false;
+    };
+  }, [key]);
+  const left = indicators(mode, a),
+    right = other && indicators(mode, other);
+  return (
+    <details className="comparison">
+      <summary>Comparar com outro estudo</summary>
+      <label>
+        Execução B{" "}
+        <select
+          aria-label="Execução B"
+          value={key}
+          onChange={(e) => {
+            select(e.target.value);
+            setOther(undefined);
+            warn("");
+          }}
+        >
+          <option value="">Escolher execução</option>
+          {rows
+            .filter((r) => r.id !== a.id)
+            .map((r) => (
+              <option key={r.id} value={r.id}>
+                {new Date(r.created).toLocaleString("pt-BR")} ·{" "}
+                {r.id.slice(0, 5)}
+              </option>
+            ))}
+        </select>
+      </label>
+      {rows.length < 2 && (
+        <small> Execute um segundo estudo neste ambiente.</small>
+      )}
+      {error && <div role="alert">{error}</div>}
+      {other && right && (
+        <>
+          <p>
+            A · {a.model} / B · {other.model}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Indicador</th>
+                <th>A</th>
+                <th>B</th>
+                <th>B − A</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(left).map(([label, x]) => {
+                const y = right[label];
+                return (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td>{x === undefined ? "—" : fmt(x, 6)}</td>
+                    <td>{y === undefined ? "—" : fmt(y, 6)}</td>
+                    <td>
+                      {x === undefined || y === undefined ? "—" : fmt(y - x, 6)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <small>Entradas diferentes (A → B)</small>
+          {Array.from(
+            new Set([...Object.keys(a.inputs), ...Object.keys(other.inputs)]),
+          )
+            .filter((k) => a.inputs[k] !== other.inputs[k])
+            .map((k) => (
+              <div key={k}>
+                {specs[mode].fields.find((f) => f[0] === k)?.[1] ?? k} ·{" "}
+                {a.inputs[k] ?? "—"} → {other.inputs[k] ?? "—"}
+              </div>
+            ))}
+        </>
+      )}
+    </details>
+  );
+}
 export default function Studies({
   mode,
   studio,
@@ -858,64 +1024,217 @@ export default function Studies({
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [rev, key] = useState(0);
+  const draftKey = "ark.study.inputs." + mode;
+  const [draft, fill] = useState<Input | undefined>(() => {
+    try {
+      const old = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+      if (old && spec.fields.every(([k, , v]) => typeof old[k] === typeof v))
+        return old;
+    } catch {
+      /* damaged draft */
+    }
+  });
+  const [axis, chooseAxis] = useState(
+    String(draft?.parameter ?? "Corrente · A"),
+  );
+  const form = useRef<HTMLFormElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const readInputs = (element: HTMLFormElement): Input => {
+    const values = new FormData(element);
+    return Object.fromEntries(
+      spec.fields.map(([k, , v]) => [
+        k,
+        typeof v === "number" ? Number(values.get(k)) : String(values.get(k)),
+      ]),
+    );
+  };
+  function saveInputs() {
+    if (!form.current?.reportValidity()) return;
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          { schema: "ark-inputs/1", mode, inputs: readInputs(form.current) },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
+    const a = document.createElement("a");
+    a.download = mode + ".ark.json";
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  async function openInputs(source: File) {
+    try {
+      if (source.size > 32768) throw Error();
+      const doc = JSON.parse(await source.text());
+      const values = doc.inputs;
+      if (
+        doc.schema !== "ark-inputs/1" ||
+        doc.mode !== mode ||
+        Object.keys(values).length !== spec.fields.length ||
+        !spec.fields.every(([k, , v, options]) => {
+          const x = values[k];
+          const allowed =
+            options ??
+            (k === "first" || k === "second"
+              ? Object.keys(species ?? {})
+              : undefined);
+          return (
+            typeof x === typeof v &&
+            (typeof x === "number"
+              ? Number.isFinite(x)
+              : typeof x === "string" &&
+                x.trim().length > 0 &&
+                x.length <= 300) &&
+            (!allowed || allowed.includes(x))
+          );
+        })
+      )
+        throw Error();
+      localStorage.setItem(draftKey, JSON.stringify(values));
+      fill(values);
+      chooseAxis(values.parameter ?? "Corrente · A");
+      show(undefined);
+      key((n) => n + 1);
+      edit(false);
+      warn("");
+    } catch {
+      warn(
+        "Arquivo incompatível. Confira o ambiente, a versão e os parâmetros.",
+      );
+    }
+  }
+  const [job, track] = useState<Job>();
+  const mounted = useRef(true);
+  const storageKey = "ark.job." + mode;
   const [dirty, edit] = useState(false);
   useEffect(() => {
     let active = true;
+    mounted.current = true;
+    const pending = sessionStorage.getItem(storageKey);
+    if (pending) void execute("/" + pending, undefined, true);
     query("?mode=" + mode)
       .then((r) => {
-        if (active) list(r);
+        if (active) list((old) => (old.length ? old : r));
       })
       .catch((e) => warn(String(e)));
     return () => {
       active = false;
+      mounted.current = false;
     };
-  }, [mode]);
-  async function execute(path: string, input?: Input) {
+  }, [mode, storageKey]);
+  async function execute(path: string, input?: Input, resume = false) {
     wait(true);
     warn("");
     try {
-      const d = await query(path, input);
+      let d;
+      if (input || resume) {
+        let task: Job = await query(path, input, jobs);
+        sessionStorage.setItem(storageKey, task.id);
+        while (["queued", "running", "saving"].includes(task.state)) {
+          if (!mounted.current) return;
+          track(task);
+          await new Promise((resolve) => setTimeout(resolve, 220));
+          task = await query("/" + task.id, undefined, jobs);
+        }
+        if (!mounted.current) return;
+        if (sessionStorage.getItem(storageKey) === task.id)
+          sessionStorage.removeItem(storageKey);
+        if (!task.result) throw Error(task.error || "Estudo cancelado.");
+        d = await query("/" + task.result);
+      } else d = await query(path);
+      fill(undefined);
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify(
+          Object.fromEntries(
+            spec.fields.map(([k, , v]) => [k, d.inputs[k] ?? v]),
+          ),
+        ),
+      );
+      chooseAxis(String(d.inputs.parameter ?? "Corrente · A"));
       show(d);
       edit(false);
       key((n) => n + 1);
-      if (input)
+      if (input || resume)
         list((old) =>
-          [d, ...old].slice(0, 100).map(({ id, created }) => ({ id, created })),
+          [d, ...old.filter((x) => x.id !== d.id)]
+            .slice(0, 100)
+            .map(({ id, created }) => ({ id, created })),
         );
     } catch (e) {
+      if (resume && sessionStorage.getItem(storageKey) === path.slice(1))
+        sessionStorage.removeItem(storageKey);
       warn(String(e));
     } finally {
+      track(undefined);
       wait(false);
     }
   }
   return (
     <div className="study">
       <form
+        ref={form}
         onSubmit={(e) => {
           e.preventDefault();
-          const values = new FormData(e.currentTarget);
-          const inputs = Object.fromEntries(
-            spec.fields.map(([k, , v]) => [
-              k,
-              typeof v === "number"
-                ? Number(values.get(k))
-                : String(values.get(k)),
-            ]),
-          );
+          const inputs = readInputs(e.currentTarget);
           void execute("/" + mode, inputs);
         }}
       >
         <h2>
           <SlidersHorizontal />
           Parâmetros
+          <div className="grow" />
+          <button
+            type="button"
+            disabled={busy}
+            title="Abrir parâmetros JSON"
+            onClick={() => file.current?.click()}
+          >
+            <FolderOpen />
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            title="Salvar parâmetros JSON"
+            onClick={saveInputs}
+          >
+            <Save />
+          </button>
+          <input
+            type="file"
+            ref={file}
+            accept=".json"
+            hidden
+            onChange={(e) => {
+              const source = e.target.files?.[0];
+              e.target.value = "";
+              if (source) void openInputs(source);
+            }}
+          />
         </h2>
         <fieldset
           aria-label="Parâmetros do estudo"
           disabled={busy}
           key={rev + ":" + Boolean(mode === "ensemble" && species)}
-          onChange={() => edit(true)}
+          onChange={() => {
+            edit(true);
+            if (form.current?.checkValidity())
+              localStorage.setItem(
+                draftKey,
+                JSON.stringify(readInputs(form.current)),
+              );
+          }}
         >
           {spec.fields.map(([k, label, v, options]) => {
+            const varied =
+              mode === "sweep" &&
+              k === (axis === "Calor · W" ? "heat" : "current");
+            if (varied) label += " (grade)";
+            if (k === "start" || k === "stop") label += " · " + axis.slice(-1);
             const choices =
               options ??
               (k === "first" || k === "second"
@@ -925,7 +1244,15 @@ export default function Studies({
               <label key={k}>
                 {label}
                 {choices ? (
-                  <select name={k} defaultValue={result?.inputs[k] ?? v}>
+                  <select
+                    name={k}
+                    onChange={
+                      k === "parameter"
+                        ? (e) => chooseAxis(e.target.value)
+                        : undefined
+                    }
+                    defaultValue={draft?.[k] ?? result?.inputs[k] ?? v}
+                  >
                     {choices.map((x) => (
                       <option key={x} value={x}>
                         {x}
@@ -935,10 +1262,16 @@ export default function Studies({
                 ) : (
                   <input
                     name={k}
+                    readOnly={varied}
+                    aria-description={
+                      varied ? "Valor substituído pela grade" : undefined
+                    }
                     type={k === "source" ? "text" : "number"}
                     step="any"
                     required
-                    defaultValue={inputValue(result?.inputs[k] ?? v)}
+                    defaultValue={inputValue(
+                      draft?.[k] ?? result?.inputs[k] ?? v,
+                    )}
                   />
                 )}
               </label>
@@ -953,6 +1286,34 @@ export default function Studies({
             <Play />
             {busy ? "Calculando…" : "Executar estudo"}
           </button>
+          {job && (
+            <>
+              <small role="status">
+                {job.state === "queued"
+                  ? "Na fila"
+                  : job.state === "saving"
+                    ? "Gravando"
+                    : "Calculando"}{" "}
+                · pico {job.peak_mb} MiB
+              </small>
+              <button
+                type="button"
+                disabled={job.state === "saving"}
+                onClick={async () => {
+                  try {
+                    const r = await fetch(jobs + "/" + job.id, {
+                      method: "DELETE",
+                    });
+                    if (!r.ok) warn("Falha ao cancelar.");
+                  } catch {
+                    warn("Sem conexão com o serviço.");
+                  }
+                }}
+              >
+                Cancelar estudo
+              </button>
+            </>
+          )}
           {error && <div role="alert">{error}</div>}
         </div>
       </form>
@@ -992,6 +1353,9 @@ export default function Studies({
               ) : (
                 result.model
               )}
+              {result.runtime_s !== undefined && (
+                <small>Solver · {fmt(result.runtime_s)} s</small>
+              )}
               <div className="grow" />
               {["csv", "h5", "md"].map((ext) => (
                 <a
@@ -1004,9 +1368,16 @@ export default function Studies({
                 </a>
               ))}
             </div>
+            <Compare mode={mode} a={result} rows={rows} />
             {spec.render(result)}
             {mode === "concept" && (
               <button
+                disabled={dirty || busy}
+                title={
+                  dirty
+                    ? "Execute as alterações antes de transferir"
+                    : undefined
+                }
                 className="primary"
                 onClick={() => {
                   const coils = (result as Design).coils.map((c) => ({

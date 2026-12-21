@@ -1,3 +1,6 @@
+import { Inspection, useInspection } from "./Inspection";
+import { Capture } from "./Capture";
+import { MoveUpRight } from "lucide-react";
 import { Presets } from "./Presets";
 import { useLab } from "./Lab";
 import { BookOpen } from "lucide-react";
@@ -46,6 +49,22 @@ const icons = {
   detector: ScanLine,
 };
 const kinds = Object.keys(catalog) as Kind[];
+function Legend() {
+  const { config, result, index } = useLab();
+  const velocity = result?.samples[index]?.slice(4, 7) ?? config.velocity;
+  return (
+    <small className="vector-key">
+      Direções normalizadas ·{" "}
+      <span style={{ color: "#ffbd60" }}>
+        |v| {Math.hypot(...velocity).toExponential(3)} m/s
+      </span>{" "}
+      ·{" "}
+      <span style={{ color: "#b29cff" }}>
+        |E| {Math.hypot(...config.electric).toExponential(3)} V/m
+      </span>
+    </small>
+  );
+}
 function App() {
   const [mode, switchMode] = useState("studio");
   const [tab, changeTab] = useState("scene");
@@ -55,16 +74,31 @@ function App() {
   useEffect(loadCatalog, []);
   const active = parts.find((p) => p.id === selected);
   const [query, search] = useState("");
+  const inspecting = useInspection((s) => s.open);
+  const spread = useInspection((s) => s.spread);
+  const [ortho, project] = useState(false);
+  const [vectors, toggleVectors] = useState(false);
+  const [recording, record] = useState(false);
   const [reset, home] = useState(0);
-  const [layout, resize] = useState(
-    () =>
-      JSON.parse(localStorage.getItem("ark.layout") || "null") ?? {
-        left: 245,
-        right: 278,
-        bottom: 190,
-        grid: true,
-      },
-  );
+  const [layout, resize] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("ark.layout") || "null");
+      if (
+        saved &&
+        typeof saved.grid === "boolean" &&
+        [saved.left, saved.right, saved.bottom].every(Number.isFinite)
+      )
+        return {
+          left: Math.max(205, Math.min(saved.left, innerWidth * 0.32)),
+          right: Math.max(205, Math.min(saved.right, innerWidth * 0.32)),
+          bottom: Math.max(105, Math.min(saved.bottom, innerHeight * 0.45)),
+          grid: saved.grid as boolean,
+        };
+    } catch {
+      /* reset damaged preferences only */
+    }
+    return { left: 245, right: 278, bottom: 190, grid: true };
+  });
   useEffect(
     () => localStorage.setItem("ark.layout", JSON.stringify(layout)),
     [layout],
@@ -111,6 +145,7 @@ function App() {
         <span>Research Studio</span>
         <i />
         <select
+          disabled={recording}
           className="mode"
           aria-label="Ambiente"
           value={mode}
@@ -127,7 +162,26 @@ function App() {
           <option value="sweep">Varredura e otimização</option>
         </select>
         <div className="grow" />
-        {mode === "studio" && <span title={name}>{name}</span>}
+        {mode === "studio" && (
+          <input
+            className="project-name"
+            aria-label="Nome do experimento"
+            placeholder="Nome do experimento"
+            maxLength={40}
+            key={name}
+            defaultValue={name ?? ""}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            onBlur={(e) => {
+              const value = e.currentTarget.value.trim() || undefined;
+              if (value !== name)
+                useLab.setState((s) => ({
+                  config: { ...s.config, name: value },
+                }));
+            }}
+          />
+        )}
         {mode === "studio" && <Tools />}
         <Status />
       </header>
@@ -197,7 +251,29 @@ function App() {
           <article>
             <nav>
               <Box />
-              Perspectiva
+              <button
+                title="Alternar projeção"
+                disabled={recording}
+                aria-pressed={ortho}
+                onClick={() => project(!ortho)}
+              >
+                {ortho ? "Ortográfica" : "Perspectiva"}
+              </button>
+              <button
+                title="Inspecionar montagem"
+                aria-expanded={inspecting}
+                onClick={() => useInspection.setState({ open: !inspecting })}
+              >
+                <SlidersHorizontal />
+              </button>
+              <Capture recording={recording} onRecord={record} />
+              <button
+                title="Vetores de velocidade e campo elétrico"
+                aria-pressed={vectors}
+                onClick={() => toggleVectors(!vectors)}
+              >
+                <MoveUpRight />
+              </button>
               <div className="grow" />
               <button
                 title="Grade"
@@ -206,7 +282,19 @@ function App() {
               >
                 <Grid3X3 />
               </button>
-              <button title="Restaurar câmera" onClick={() => home(reset + 1)}>
+              <button
+                disabled={recording}
+                title="Restaurar câmera"
+                onClick={() => {
+                  useInspection.setState({
+                    camera: "Oblíqua",
+                    cut: "",
+                    spread: 0,
+                    opacity: 1,
+                  });
+                  home(reset + 1);
+                }}
+              >
                 <Focus />
               </button>
             </nav>
@@ -220,7 +308,15 @@ function App() {
               }}
             >
               <Suspense fallback={<section>Carregando cena…</section>}>
-                <Scene grid={layout.grid} reset={reset} />
+                <Scene
+                  recording={recording}
+                  vectors={vectors}
+                  ortho={ortho}
+                  grid={layout.grid}
+                  reset={reset}
+                />
+                {vectors && !spread && <Legend />}
+                <Inspection recording={recording} />
               </Suspense>
               <small className="hint">
                 <Mouse />
@@ -274,7 +370,7 @@ function App() {
             value={tab}
             onValueChange={(t) => {
               changeTab(t);
-              if (t === "analysis" && layout.bottom < 255)
+              if ((t === "analysis" || t === "data") && layout.bottom < 255)
                 resize({ ...layout, bottom: 255 });
             }}
           >
@@ -316,6 +412,7 @@ function App() {
               <Presets
                 open={() => {
                   home(reset + 1);
+                  if (layout.bottom < 255) resize({ ...layout, bottom: 255 });
                   changeTab("data");
                 }}
               />

@@ -93,3 +93,21 @@ def test_helical_replay():
         ).status_code
         == 422
     )
+
+
+def test_rk4_order_and_compatibility():
+    params = inputs(1) | {"method": "rk4"}
+    doc = {
+        "config": {k: v for k, v in params.items() if k != "coils"},
+        "parts": [],
+        "solver": "rk4-uniform/1",
+    }
+    result = request(
+        "POST", "run", json=params | {"experiment": json.dumps(doc)}
+    ).json()
+    assert result["reference"]["max_position_error_m"] < 1e-6
+    assert result["runtime_s"] > 0
+    check = request("POST", "runs/" + result["id"] + "/convergence").json()
+    assert check["order"] == pytest.approx(4, abs=0.1)
+    assert check["fine_error_m"] > 0
+    assert request("POST", "run", json=inputs(3) | {"method": "rk4"}).status_code == 422

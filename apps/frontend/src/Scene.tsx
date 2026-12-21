@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useInspection, views } from "./Inspection";
+import { useMemo, useLayoutEffect, useRef } from "react";
 import { useLab } from "./Lab";
 import { Line } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
@@ -9,7 +10,7 @@ import {
   GizmoViewport,
   Edges,
 } from "@react-three/drei";
-import { DoubleSide } from "three";
+import { Group, Mesh, Plane, Vector3, DoubleSide } from "three";
 import { catalog, type Part, useScene } from "./model";
 
 const steel = "#99adbf",
@@ -181,14 +182,104 @@ function Trace() {
     </>
   );
 }
-export function Scene({ grid, reset }: { grid: boolean; reset: number }) {
-  const { parts, select } = useScene();
+function Directions() {
+  const { config, result, index } = useLab();
+  const row = result?.samples[index];
+  const start = row?.slice(1, 4) ?? config.position;
+  if (!start.every(Number.isFinite)) return null;
+  return (
+    <>
+      {[row?.slice(4, 7) ?? config.velocity, config.electric].map((v, i) => {
+        const dir = new Vector3().fromArray(v);
+        return dir.length() > 0 && Number.isFinite(dir.length()) ? (
+          <arrowHelper
+            key={i}
+            args={[
+              dir.normalize(),
+              new Vector3().fromArray(start),
+              i ? 0.55 : 0.8,
+              i ? "#b29cff" : "#ffbd60",
+              0.13,
+              0.07,
+            ]}
+          />
+        ) : null;
+      })}
+    </>
+  );
+}
+function Hardware() {
+  const { parts, selected } = useScene();
+  const { opacity, spread, cut, offset } = useInspection();
+  const group = useRef<Group>(null);
+  useLayoutEffect(() => {
+    const normal = new Vector3().setComponent(
+      Math.max(0, ["YZ", "XZ", "XY"].indexOf(cut)),
+      -1,
+    );
+    const planes = cut ? [new Plane(normal, offset)] : null;
+    group.current?.traverse((obj) => {
+      if (!(obj instanceof Mesh) || Array.isArray(obj.material)) return;
+      const m = obj.material;
+      m.userData.base ??= {
+        opacity: m.opacity,
+        transparent: m.transparent,
+        depthWrite: m.depthWrite,
+      };
+      m.opacity = m.userData.base.opacity * opacity;
+      m.transparent = opacity < 1 || m.userData.base.transparent;
+      m.depthWrite = opacity === 1 && m.userData.base.depthWrite;
+      m.clippingPlanes = planes;
+      m.needsUpdate = true;
+    });
+  }, [opacity, cut, offset, parts, selected]);
+  return (
+    <group ref={group}>
+      {parts.map(
+        (p, i) =>
+          !p.hidden && (
+            <group
+              key={p.id}
+              position-x={spread * (i - (parts.length - 1) / 2)}
+            >
+              <Device part={p} />
+            </group>
+          ),
+      )}
+    </group>
+  );
+}
+export function Scene({
+  grid,
+  reset,
+  ortho,
+  vectors,
+  recording,
+}: {
+  grid: boolean;
+  reset: number;
+  ortho: boolean;
+  vectors: boolean;
+  recording: boolean;
+}) {
+  const { select } = useScene();
+  const { camera, spread } = useInspection();
   return (
     <Canvas
-      key={reset}
-      frameloop="demand"
+      key={reset + ":" + ortho + camera}
+      gl={{ preserveDrawingBuffer: true }}
+      onCreated={({ gl }) => {
+        gl.localClippingEnabled = true;
+      }}
+      orthographic={ortho}
+      frameloop={recording ? "always" : "demand"}
       dpr={[1, 1.6]}
-      camera={{ position: [4, 3.1, 7], fov: 36, near: 0.01, far: 300 }}
+      camera={{
+        position: views[camera],
+        ...(ortho ? { zoom: 74 } : { fov: 36 }),
+        near: 0.01,
+        far: 300,
+      }}
       onPointerMissed={() => select("")}
     >
       <hemisphereLight intensity={1.75} groundColor="#7d9cbb" />
@@ -205,10 +296,15 @@ export function Scene({ grid, reset }: { grid: boolean; reset: number }) {
           fadeDistance={23}
         />
       )}
-      {parts.map((p) => !p.hidden && <Device part={p} key={p.id} />)}
-      <Trace />
-      <VectorLayer />
-      <TraceLayer />
+      <Hardware />
+      {!spread && (
+        <>
+          <Trace />
+          {vectors && <Directions />}
+          <VectorLayer />
+          <TraceLayer />
+        </>
+      )}
       <OrbitControls makeDefault minDistance={0.7} maxDistance={70} />
       <GizmoHelper alignment="top-right" margin={[58, 60]}>
         <GizmoViewport

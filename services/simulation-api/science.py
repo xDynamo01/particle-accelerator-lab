@@ -149,6 +149,7 @@ def solve(
     dt: float,
     steps: int,
     windings: Windings | None = None,
+    method: str = "boris",
 ) -> dict:
     """Symmetric drift–Boris kick–drift. Full-step position and velocity."""
     x = np.array(position, dtype=float)
@@ -157,8 +158,14 @@ def solve(
     b = np.array(magnetic)
     h = (charge / mass) * dt / 2
     coils = windings if windings is not None and windings.active else None
+    if method not in ("boris", "rk4") or (method == "rk4" and coils is not None):
+        raise ValueError("RK4 exige campos uniformes sem bobinas ativas.")
     if coils is not None:
         coils.at(x)
+
+    def acceleration(speed):
+        return lorentz(charge, speed, e, b) / mass
+
     samples = []
     for i in range(steps + 1):
         if np.linalg.norm(v) >= 0.01 * const.c:
@@ -176,6 +183,17 @@ def solve(
         t = h * local
         if np.linalg.norm(t) > 0.025:
             raise ValueError("Reduza Δt para |qBΔt/m| ≤ 0,05.")
+        if method == "rk4":
+            k1 = acceleration(v)
+            v2 = v + dt * k1 / 2
+            k2 = acceleration(v2)
+            v3 = v + dt * k2 / 2
+            k3 = acceleration(v3)
+            v4 = v + dt * k3
+            k4 = acceleration(v4)
+            x += dt * (v + 2 * v2 + 2 * v3 + v4) / 6
+            v = v + dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6
+            continue
         s = 2 * t / (1 + t @ t)
         minus = v + h * e
         prime = minus + np.cross(minus, t)
@@ -192,7 +210,11 @@ def solve(
     work = charge * ((values[:, 1:4] - values[0, 1:4]) @ e)
     residual = values[:, 7] - values[0, 7] - work
     return {
-        "model": "boris-filaments/1" if coils is not None else "boris-classical/1",
+        "model": "rk4-uniform/1"
+        if method == "rk4"
+        else "boris-filaments/1"
+        if coils is not None
+        else "boris-classical/1",
         "reference": None
         if coils is not None
         else uniform_reference(values, mass, charge, e, b),

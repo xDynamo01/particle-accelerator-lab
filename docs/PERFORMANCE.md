@@ -9,3 +9,5 @@ M8. A API limita o problema a 2048 segmentos helicoidais energizados. O campo é
 M9 usa NumPy vetorizado e opcionalmente uma thread por espécie. O sorteio precede o paralelismo e as reduções seguem ordem fixa. Limites de 32.768 partículas, 1.000 passos e 12 milhões de pares partícula-passo. Reproduzir com uv run python benchmarks/ensembles.py.
 
 O M10 limita o problema a 64 × 256 células, 960 passos e 25 quadros da distribuição. O M11 calcula 301 instantes e os eventos do armazenamento. O pacote principal na versão 0.11.0 tem 1056 kB (292 kB gzip). O aviso de tamanho do Vite permanece.
+
+Na 1.0.1, a interface usa o serviço de fila para estudos M9 a M13. Ver ADR/002-jobs.md. O tempo apresentado refere-se ao cálculo. A inicialização do processo e a persistência podem dominar a duração de execuções curtas. O canvas permanece sob demanda, exceto durante a gravação. O conteúdo de até um minuto de WebM fica em memória até o download.

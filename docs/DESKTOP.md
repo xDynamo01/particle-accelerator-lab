@@ -1,6 +1,6 @@
 # Distribuição local para Windows x64
 
-Extraia a pasta completa, abra ARK.exe e mantenha a janela de controle aberta. A distribuição usa o navegador padrão atualizado com WebGL 2. O controlador inicia o serviço em 127.0.0.1, mostra a porta, abre o navegador, permite rever preferências e encerra o serviço. A janela pode ser minimizada. Ao fechar apenas a aba, o serviço continua disponível. Se a porta estiver ocupada, escolha outra no controlador, salve e reinicie.
+Extraia a pasta completa, abra ARK.exe e mantenha a janela de controle aberta. A distribuição usa o navegador padrão atualizado com WebGL 2. A versão 1.0.1 guarda a fila dos estudos apenas em memória. Antes de sair, confira no histórico se as execuções desejadas terminaram. O controlador inicia o serviço em 127.0.0.1, mostra a porta, abre o navegador, permite rever preferências e encerra o serviço. A janela pode ser minimizada. Ao fechar apenas a aba, o serviço continua disponível. Se a porta estiver ocupada, escolha outra no controlador, salve e reinicie.
 
 A alternativa de [processo auxiliar no Tauri](https://v2.tauri.app/develop/sidecar/) também exigiria empacotar o serviço Python. Escolhemos a [distribuição em pasta do PyInstaller](https://pyinstaller.org/en/stable/operating-mode.html) com controlador Tk. O mesmo processo contém API e arquivos da interface. A instalação dispensa Node, Python e compiladores. A documentação interativa padrão do FastAPI em /docs pode depender de rede. A especificação /openapi.json e o núcleo são locais.
 

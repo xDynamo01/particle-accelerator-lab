@@ -186,7 +186,12 @@ def convergence(key: str) -> dict:
     order = None
     if min(differences) > floor:
         order = float(np.log2(differences[0] / differences[1]))
-    estimate = differences[1] / 3 if order is not None and 1.8 <= order <= 2.2 else None
+    expected = 4 if inputs.get("method") == "rk4" else 2
+    estimate = (
+        differences[1] / (2**expected - 1)
+        if order is not None and abs(order - expected) <= 0.2
+        else None
+    )
     check = {
         "steps": [inputs["steps"] * f for f in [1, 2, 4]],
         "differences_m": differences,
@@ -246,6 +251,7 @@ def export(records: dict, fmt: str) -> bytes:
                 f"## Execução {key}",
                 r["created"],
                 f"- Modelo {r['model']}",
+                f"- Tempo do solver (s) {r.get('runtime_s', 'não medido')}",
                 f"- Duração {samples[-1][0]:.9g} s",
                 f"- Energia inicial {samples[0][7]:.12g} J",
                 f"- Energia final {samples[-1][7]:.12g} J",

@@ -27,3 +27,8 @@ O CSV segue as colunas de samples com unidades no cabeçalho. O HDF5 ark-study/1
 
 ## M12 a M15
 POST /api/v1/studies/concept recebe pelo menos {"heat":40000}. O campo source registra uma hipótese ou referência. O retorno inclui as hélices, amostras de campo em T, diferença de malha, consumo e saldo em W, fração recirculada ou null e os indicadores over e weak. POST /api/v1/studies/sweep recebe por exemplo {"heat":40000,"start":0,"stop":2000,"steps":11,"budget":22}. Uma grade fora do orçamento retorna 422. A posição 0 na coluna rank representa exclusão. Os dois modos usam as mesmas rotas de histórico e exportação. Um HDF5 truncado retorna 409. A porta inicial da distribuição portátil é 8764.
+
+## 1.0.1
+POST /api/v1/run admite method igual a boris ou rk4. O padrão continua boris. runtime_s registra tempo do solver. POST /api/v1/jobs/{mode} aceita os parâmetros do estudo e devolve 202 com id. GET /api/v1/jobs/{id} retorna state, peak_mb em MiB e, se aplicável, result com o identificador do estudo ou error. Estados possíveis são queued, running, saving, done, failed e cancelled. DELETE na mesma URL cancela antes de saving. Consulte o estado retornado. Respostas 422 indicam formato ou limites inválidos, 429 indica oito tarefas ativas e 404 indica identificador expirado ou desconhecido. O último histórico de tarefas retém até cem entradas em memória. A coleção de resultados continua no SQLite.
+
+A varredura ark-grid/2 aceita parameter igual a Corrente · A ou Calor · W. No segundo caso current especifica a corrente fixa e a primeira coluna se chama heat_W. heat permanece uma entrada de referência que será substituída pela grade. O leitor mantém compatibilidade com ark-grid/1.
