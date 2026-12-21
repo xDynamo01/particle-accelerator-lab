@@ -5,3 +5,6 @@ Regressão M5 no Windows. uv run pytest -q (20), npm test (6), npm run e2e -- --
 
 ## Regressão local M8
 Comandos na raiz do projeto no Windows. uv run pytest -q (34), npm test (7), npm run e2e (9), uv run ruff check, uv run mypy services, npm run lint, npm run build. Os testes Playwright usam 5189 e 8029 e experiments/e2e.sqlite3. O banco de testes é separado do pessoal. Em CI o workflow também executa uv run python benchmarks/validate.py, uv run python benchmarks/fields.py e uv run python benchmarks/geometry.py. Os três scripts passaram localmente, com 7, 8 e 3 comparações. CI remota não executada.
+
+## Regressão local M11 no Windows
+49 testes em uv run pytest -q, 7 em npm test e 12 fluxos Chromium em npm run e2e. Ruff, mypy, ESLint, TypeScript e build aprovados. Verifique a física com uv run python benchmarks/validate.py, benchmarks/fields.py, benchmarks/geometry.py e benchmarks/landau.py usando o mesmo prefixo. Meça o desempenho à parte com uv run python benchmarks/ensembles.py. A CI remota não foi executada.

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import archive
+import energy
 import ensemble
 import h5py  # type: ignore[import-untyped]
 import numpy as np
@@ -103,12 +104,86 @@ def read(key: str) -> dict:
     return decode(image_for(key))
 
 
+def report(record: dict) -> bytes:
+    end = record["samples"][-1]
+    lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
+    if record["mode"] == "ensemble":
+        lines += [
+            "## Partículas independentes",
+            "",
+            f"- Ativas {int(end[1])} · perdidas {int(end[2])}",
+            f"- Energia cinética ativa {end[3]:.8g} J",
+            "",
+            "Sem colisões ou campo coletivo. Perdas por face na ordem −X, +X, −Y, +Y, −Z, +Z.",
+            "",
+        ]
+        for group in record["species"]:
+            lines.append(
+                f"- {group['name']} · {group['initial']} iniciais, {group['remaining']} finais · {group['faces']}"
+            )
+    elif record["mode"] == "plasma":
+        lines += [
+            "## Vlasov–Poisson 1D1V",
+            "",
+            f"- Frequência normalizada {record['omega']:.8g}",
+            f"- Amortecimento normalizado {record['gamma']:.8g}",
+            f"- Resíduo relativo do ajuste {record['fit_error']:.6g}",
+            f"- Desvio de massa {record['mass_error']:.6g}",
+            f"- Deriva energética relativa à energia elétrica inicial {record['wave_error']:.5%}",
+            "",
+            "Íons imóveis, sem colisões. Não estima confinamento nem ganho de fusão.",
+        ]
+    else:
+        lines += [
+            "## Energia e calor",
+            "",
+            f"- Temperatura máxima {record['peak_temperature']:.8g} K",
+            f"- Potência de pico da rede {record['peak_draw']:.8g} W",
+            f"- Resíduo máximo {record['max_residual']:.6g} J",
+            f"- Limite da rede excedido {'sim' if record['over_power'] else 'não'}",
+            f"- Limite térmico atingido em {record['crossing']:.6g} s"
+            if record["crossing"] is not None
+            else "- Limite térmico não atingido.",
+            "",
+            "Corpo isotérmico e parâmetros hipotéticos. Sem fonte nuclear.",
+            "",
+            "| Termo | Energia (J) |",
+            "|---|---:|",
+        ]
+        for label, value in zip(
+            [
+                "Rede",
+                "Reserva liberada líquida",
+                "Trabalho útil",
+                "Bomba",
+                "Perda no armazenamento",
+                "Variação térmica",
+                "Transferência ao ambiente",
+            ],
+            [end[5], record["inputs"]["stored"] - end[2], *end[6:11]],
+            strict=True,
+        ):
+            lines.append(f"| {label} | {value:.10g} |")
+    lines += [
+        "",
+        "## Entradas",
+        "",
+        "    " + json.dumps(record["inputs"], ensure_ascii=False),
+        "",
+        f"NumPy {record['numpy']} · SciPy {record['scipy']} · {record['id']}",
+    ]
+    return ("\n".join(lines) + "\n").encode("utf8")
+
+
 @router.get("/{key}/export/{fmt}")
 def export(key: str, fmt: str) -> Response:
     image = image_for(key)
     if fmt == "h5":
         content = image
         mime = "application/x-hdf5"
+    elif fmt == "md":
+        content = report(decode(image))
+        mime = "text/markdown"
     elif fmt == "csv":
         record = decode(image)
         content = (
@@ -140,5 +215,13 @@ def particles(data: ensemble.Ensemble) -> dict:
 def electrostatic(data: plasma.Plasma) -> dict:
     try:
         return save("plasma", data, plasma.simulate(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/energy")
+def thermal(data: energy.Energy) -> dict:
+    try:
+        return save("energy", data, energy.simulate(data))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

@@ -7,3 +7,5 @@ M5 mantém o limite por execução em 3000 passos e 24 bobinas. O mapa usa 209 p
 M8. A API limita o problema a 2048 segmentos helicoidais energizados. O campo é avaliado em lotes de até 16 pontos. O traçado da interface usa até 320 passos por sentido. O refinamento pode executar até 12000 passos no nível fino. O pacote principal ficou em 1055 kB antes de compressão e 291 kB gzip. O aviso do Vite permanece. Os módulos 3D e de análise são carregados sob demanda.
 
 M9 usa NumPy vetorizado e opcionalmente uma thread por espécie. O sorteio precede o paralelismo e as reduções seguem ordem fixa. Limites de 32.768 partículas, 1.000 passos e 12 milhões de pares partícula-passo. Reproduzir com uv run python benchmarks/ensembles.py.
+
+O M10 limita o problema a 64 × 256 células, 960 passos e 25 quadros da distribuição. O M11 calcula 301 instantes e os eventos do armazenamento. O pacote principal na versão 0.11.0 tem 1056 kB (292 kB gzip). O aviso de tamanho do Vite permanece.

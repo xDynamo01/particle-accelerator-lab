@@ -43,6 +43,7 @@ export function Plot({
   time = "Tempo · s",
   cursor,
   limit,
+  stair = false,
 }: {
   series: number[][];
   column: number;
@@ -51,6 +52,7 @@ export function Plot({
   time?: string;
   cursor?: number;
   limit?: number;
+  stair?: boolean;
 }) {
   const points = series.map((r) => ({ t: r[0], y: r[column] }));
   return (
@@ -83,6 +85,7 @@ export function Plot({
             labelFormatter={(n) => time + " · " + fmt(Number(n), 5)}
           />
           <Line
+            type={stair ? "stepAfter" : "linear"}
             name={title}
             dataKey="y"
             stroke={color}
@@ -459,7 +462,130 @@ const plasma: Spec = {
   ],
   render: (d) => <PlasmaView result={d as Plasma} />,
 };
-const specs: Record<string, Spec> = { ensemble, plasma };
+type Thermal = Data & {
+  tau: number | null;
+  crossing: number | null;
+  over_power: boolean;
+  max_residual: number;
+  peak_temperature: number;
+  peak_draw: number;
+  charged_J: number;
+  delivered_J: number;
+  avg_grid_W: number;
+};
+function ThermalView({ result: r }: { result: Thermal }) {
+  const end = r.samples.at(-1)!;
+  const balance = [
+    ["Rede", end[5]],
+    ["Descarga líquida", Number(r.inputs.stored) - end[2]],
+    ["Trabalho útil", end[6]],
+    ["Bomba", end[7]],
+    ["Perda no armazenamento", end[8]],
+    ["ΔU térmica", end[9]],
+    ["Calor ao ambiente", end[10]],
+  ] as const;
+  return (
+    <>
+      <div className="metrics">
+        <div>
+          Pico térmico · K<b>{fmt(r.peak_temperature, 5)}</b>
+        </div>
+        <div>
+          Rede média · W<b>{fmt(r.avg_grid_W)}</b>
+        </div>
+        <div>
+          Pico da rede · W<b>{fmt(r.peak_draw)}</b>
+        </div>
+        <div>
+          Resíduo máximo · J<b>{fmt(r.max_residual)}</b>
+        </div>
+      </div>
+      <div className="limits" role="status">
+        {r.crossing !== null ? (
+          <span>Limite térmico atingido em {fmt(r.crossing)} s.</span>
+        ) : (
+          "Abaixo do limite térmico declarado."
+        )}{" "}
+        {r.over_power ? (
+          <span>Potência da rede acima do limite declarado.</span>
+        ) : (
+          "Potência dentro do limite declarado."
+        )}{" "}
+        O cálculo continua após os avisos.
+      </div>
+      <div className="study-grid">
+        <Plot
+          series={r.samples}
+          column={1}
+          title="Temperatura · K"
+          limit={Number(r.inputs.limit_K)}
+          color="#ffbd60"
+        />
+        <Plot series={r.samples} column={2} title="Energia armazenada · J" />
+        <Plot
+          series={r.samples}
+          column={4}
+          title="Calor ao ambiente · W"
+          color="#ffbd60"
+        />
+        <Plot
+          series={r.samples}
+          column={3}
+          title="Potência da rede · W"
+          stair
+          limit={Number(r.inputs.limit_W)}
+        />
+      </div>
+      <h3>Balanço integrado · J</h3>
+      <table>
+        <tbody>
+          {balance.map(([label, value], i) => (
+            <tr key={label}>
+              <td>{i < 2 ? "Entrada" : "Destino"}</td>
+              <td>{label}</td>
+              <td>{fmt(value, 6)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>
+        Energia enviada ao carregador {fmt(r.charged_J)} J · entregue pela
+        bateria {fmt(r.delivered_J)} J · constante térmica{" "}
+        {r.tau === null ? "sem troca" : fmt(r.tau) + " s"}. Valores negativos
+        indicam sentido inverso. O calor da bomba e da bateria sai do sistema
+        sem aquecer o corpo.
+      </small>
+    </>
+  );
+}
+const energy: Spec = {
+  title: "Energia e calor",
+  blurb:
+    "Um corpo isotérmico · parâmetros e limites hipotéticos. A rede carrega o armazenamento antes da transição e cobre o consumo após o esgotamento.",
+  fields: [
+    ["duration", "Duração · s", 900],
+    ["power", "Carga · W", 2400],
+    ["efficiency", "Eficiência útil · 0–1", 0.75],
+    ["pump", "Bomba · W", 80],
+    ["mass", "Massa · kg", 10],
+    ["cp", "Cp · J/(kg·K)", 800],
+    ["initial", "T inicial · K", 293.15],
+    ["ambient", "T ambiente · K", 293.15],
+    ["conductance", "Condutância · W/K", 12],
+    ["capacity", "Capacidade · J", 180000],
+    ["stored", "Reserva inicial · J", 20000],
+    ["charger", "Carregador · W", 1200],
+    ["switch", "Transição · s", 200],
+    ["eta_in", "η de carga · 0–1", 0.9],
+    ["eta_out", "η de saída · 0–1", 0.92],
+    ["limit_K", "Limite térmico · K", 325],
+    ["limit_W", "Limite da rede · W", 3500],
+  ],
+  render: (d) => <ThermalView result={d as Thermal} />,
+};
+const inputValue = (n: Option) =>
+  typeof n === "number" && Math.abs(n) >= 1e8 ? n.toExponential() : n;
+const specs: Record<string, Spec> = { ensemble, plasma, energy };
 async function query(path: string, inputs?: Input) {
   const r = await fetch(
     base + path,
@@ -479,7 +605,18 @@ async function query(path: string, inputs?: Input) {
         : data.detail
             ?.map(
               (e: { loc: string[]; msg: string }) =>
-                e.loc.at(-1) + " · " + e.msg,
+                (Object.values(specs)
+                  .flatMap((spec) => spec.fields)
+                  .find((f) => f[0] === e.loc.at(-1))?.[1] ?? "Parâmetros") +
+                " · " +
+                e.msg
+                  .replace("Input should be less than or equal to", "máximo")
+                  .replace("Input should be greater than or equal to", "mínimo")
+                  .replace("Input should be greater than", "valor acima de")
+                  .replace(
+                    "Input should be a valid integer",
+                    "use um número inteiro",
+                  ),
             )
             .join(" / ") || "Falha no cálculo",
     );
@@ -546,7 +683,7 @@ export default function Studies({ mode }: { mode: string }) {
         </h2>
         <fieldset
           disabled={busy}
-          key={rev + ":" + Boolean(species)}
+          key={rev + ":" + Boolean(mode === "ensemble" && species)}
           onChange={() => edit(true)}
         >
           {spec.fields.map(([k, label, v, options]) => {
@@ -572,7 +709,7 @@ export default function Studies({ mode }: { mode: string }) {
                     type="number"
                     step="any"
                     required
-                    defaultValue={result?.inputs[k] ?? v}
+                    defaultValue={inputValue(result?.inputs[k] ?? v)}
                   />
                 )}
               </label>
@@ -580,7 +717,10 @@ export default function Studies({ mode }: { mode: string }) {
           })}
         </fieldset>
         <div className="runbar">
-          <button className="primary" disabled={busy || !species}>
+          <button
+            className="primary"
+            disabled={busy || (mode === "ensemble" && !species)}
+          >
             <Play />
             {busy ? "Calculando…" : "Executar estudo"}
           </button>
@@ -624,14 +764,14 @@ export default function Studies({ mode }: { mode: string }) {
                 result.model
               )}
               <div className="grow" />
-              {["csv", "h5"].map((ext) => (
+              {["csv", "h5", "md"].map((ext) => (
                 <a
                   key={ext}
                   download
                   href={base + "/" + result.id + "/export/" + ext}
                 >
                   <Download size={14} />
-                  {ext === "csv" ? "CSV" : "HDF5"}
+                  {ext === "md" ? "Relatório" : ext === "csv" ? "CSV" : "HDF5"}
                 </a>
               ))}
             </div>

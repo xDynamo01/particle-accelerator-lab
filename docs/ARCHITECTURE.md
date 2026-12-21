@@ -5,3 +5,6 @@ O núcleo Python local está em services/simulation-api/science.py e magnetics.p
 
 ## M6–M8
 Os modelos em presets.json são compartilhados pelo editor e pelos testes. archive.py grava metadados e a imagem HDF5 em uma única transação SQLite. O gráfico em Analysis.tsx carrega no máximo duas séries de cada vez. O histórico usa experiments/runs.sqlite3 na raiz ou a variável ARK_DB. Os parâmetros helicoidais seguem da montagem para paths.py por meio do contrato M8. A cena usa centerline.ts nos mesmos pontos de discretização. O traçado é calculado na API e o frontend descarta resultados invalidados por mudanças de fontes.
+
+## Estudos
+Studies.tsx é carregado sob demanda pelo seletor de ambiente. studies.py valida as requisições com os modelos de entrada de ensemble.py, plasma.py e energy.py. As funções simulate são independentes de HTTP e de persistência. A tabela studies separa resultados com esquemas de colunas diferentes da tabela runs antiga. A imagem HDF5 é gravada em uma transação SQLite. Os estudos preservam entradas, identificador e versão do modelo, NumPy, SciPy e hora UTC. Não se misturam séries com semântica distinta no comparador do M7.

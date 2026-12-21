@@ -35,3 +35,20 @@ test("M10 · measured Landau mode and phase space", async ({ page }) => {
   await page.getByText("Executar estudo").click();
   await expect(page.getByText(/-0.06614/)).toBeVisible();
 });
+
+test("M11 · energy accounting, limits and efficiency", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Ambiente").selectOption("energy");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("thermal-bus/1")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/Limite térmico atingido/)).toBeVisible();
+  await expect(page.getByText(/Potência da rede acima/)).toBeVisible();
+  await page.screenshot({ path: "test-results/energy.png" });
+  await page.getByLabel("η de saída").fill("1.1");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("η de saída").fill("1");
+  await page.getByLabel("Eficiência útil").fill("1");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText(/Abaixo do limite/)).toBeVisible();
+});

@@ -19,3 +19,8 @@ A interface envia experiment como texto JSON com POST /api/v1/run para registrar
 
 ## M8 · geometria
 Em coils, kind helix requer shape com major, minor em metros, turns inteiro e arc igual a 360 graus. POST /api/v1/trace aceita coils, probe em m, step em m de 0,001 a 0,02 e steps de 1 a 600 por sentido. Retorna points em m e stops para cada sentido. Não inclui B externo. Entrada ou semente inválida retorna 422. Limite de 64 voltas helicoidais ativas somadas. Modelos antigos de espira e solenoide não requerem shape.
+
+## Estudos v1
+POST /api/v1/studies/ensemble, /api/v1/studies/plasma e /api/v1/studies/energy recebem JSON estrito. Consultar parâmetros e limites no OpenAPI da porta 8019. Retornam id, created em UTC, mode, model, inputs, columns, samples e diagnósticos. GET /api/v1/studies?mode=ensemble lista as últimas 100 execuções desse modo. Substitua por plasma ou energy. GET /api/v1/studies/{id} restaura uma execução. GET /api/v1/studies/{id}/export/{fmt} aceita csv, h5 ou md.
+
+O CSV segue as colunas de samples com unidades no cabeçalho. O HDF5 ark-study/1 contém metadata JSON, samples em float64 e os conjuntos adicionais aplicáveis. density[quadro,y,x] em m⁻² para M9. phase[quadro,v,x] é o desvio normalizado da Maxwelliana e field[quadro,x] em V/m para M10. indices em metadata relaciona os quadros às linhas de samples. M11 guarda séries de potências em W, temperatura em K e energias em J.

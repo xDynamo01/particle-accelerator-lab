@@ -9,7 +9,7 @@ from paths import trace
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from science import catalog, density, heat_capacity, solve
 
-app = FastAPI(title="A.R.K.", version="0.9.0")
+app = FastAPI(title="A.R.K.", version="0.11.0")
 app.include_router(studies.router)
 
 

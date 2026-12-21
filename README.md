@@ -21,3 +21,12 @@ Em Análise, selecione A e outra execução B para comparar gráficos em tempo f
 
 ## Geometria e traçado
 Em Geometria escolha Toro helicoidal, Dupla hélice toroidal ou Câmara curva e clique em Criar nova cena. A aba mantém os parâmetros da partícula, substitui as peças e traça a partir de (1,2 m, 0, 0) nas opções magnéticas. Para alterar uma dimensão, confirme com Enter no inspetor e clique em Traçar linha. O traçador considera só as bobinas e pode sair da câmara. Um enrolamento fechado não demonstra confinamento. Abra docs/GEOMETRY_BENCHMARKS.md para consultar os erros espaciais do modelo padrão.
+
+## Novos ambientes
+No seletor superior, troque Bancada 3D por Conjunto de partículas, Plasma eletrostático ou Energia e calor. Cada ambiente tem entradas próprias. Escolha Executar estudo e depois abra o histórico para repetir a configuração, acessar o CSV, exportar o HDF5 completo ou gerar um relatório.
+
+- Conjunto de partículas. Reproduza a projeção XY e consulte as perdas finais por face abaixo do gráfico. Altere a fração B, mantendo a semente fixa.
+- Plasma eletrostático. O caso padrão é o amortecimento de Landau para kλD igual a 0,5. Alterne para 0,4 e compare a taxa de amortecimento. O marcador no gráfico acompanha o quadro do espaço de fases.
+- Energia e calor. Os valores iniciais são hipotéticos. Observe os avisos térmico e elétrico e o balanço em joules abaixo dos gráficos. A transição comanda a passagem de carga para descarga.
+
+Estudos separados da montagem. Consulte docs/PLASMA.md, docs/THERMAL.md e docs/KNOWN_LIMITATIONS.md.

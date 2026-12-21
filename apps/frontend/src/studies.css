@@ -180,3 +180,17 @@
     width: 95px;
   }
 }
+
+.limits {
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 10px;
+  color: #a6bed2;
+}
+.limits span {
+  color: #ffbd60;
+}
+.study .runbar [role="alert"] {
+  max-height: 145px;
+  overflow: auto;
+}

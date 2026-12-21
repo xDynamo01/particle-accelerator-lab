@@ -21,3 +21,5 @@ M8 concluído no escopo do editor geométrico. Câmaras curvas e toroidais, hél
 M9 concluído. Quatro testes Python e um fluxo Chromium passaram. O ensaio de três tamanhos confirmou igualdade com uma e duas threads. A execução sequencial por espécie foi mais rápida na máquina local e continua padrão. Ver ENSEMBLE_BENCHMARKS.md.
 
 M10 concluído no escopo Vlasov–Poisson 1D1V. Cinco testes Python, 18 casos de Landau e um fluxo de navegador passaram. Ver PLASMA.md e LANDAU.md.
+
+M11 concluído no domínio de um corpo térmico, uma carga e uma reserva elétrica finita. Ver THERMAL.md. Seis testes Python e um fluxo Chromium validaram balanço, limites, degraus elétricos e eficiência. Arquivos CSV, HDF5 e relatórios Markdown nos três ambientes. Regressão final de 68 testes locais aprovada. O Vite ainda emite aviso de tamanho do pacote principal.
