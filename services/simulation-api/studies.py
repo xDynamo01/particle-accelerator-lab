@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import archive
+import concept
 import energy
 import ensemble
 import h5py  # type: ignore[import-untyped]
@@ -107,7 +108,9 @@ def read(key: str) -> dict:
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
-    if record["mode"] == "ensemble":
+    if record["mode"] == "concept":
+        lines += concept.summary(record)
+    elif record["mode"] == "ensemble":
         lines += [
             "## Partículas independentes",
             "",
@@ -215,6 +218,14 @@ def particles(data: ensemble.Ensemble) -> dict:
 def electrostatic(data: plasma.Plasma) -> dict:
     try:
         return save("plasma", data, plasma.simulate(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/concept")
+def design(data: concept.Concept) -> dict:
+    try:
+        return save("concept", data, concept.simulate(data))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

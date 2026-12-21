@@ -123,6 +123,7 @@ function App() {
           <option value="ensemble">Conjunto de partículas</option>
           <option value="plasma">Plasma eletrostático</option>
           <option value="energy">Energia e calor</option>
+          <option value="concept">A.R.K. conceitual</option>
         </select>
         <div className="grow" />
         {mode === "studio" && <span title={name}>{name}</span>}
@@ -131,7 +132,7 @@ function App() {
       </header>
       {mode !== "studio" ? (
         <Suspense fallback={<div>Carregando…</div>}>
-          <Studies mode={mode} key={mode} />
+          <Studies studio={() => switchMode("studio")} mode={mode} key={mode} />
         </Suspense>
       ) : (
         <>

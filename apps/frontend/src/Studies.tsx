@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { useLab } from "./Lab";
 import "./studies.css";
+import { make, useScene, type Part } from "./model";
 type Option = string | number;
 type Input = Record<string, Option>;
 type Field = [string, string, Option, Option[]?];
@@ -585,7 +586,122 @@ const energy: Spec = {
 };
 const inputValue = (n: Option) =>
   typeof n === "number" && Math.abs(n) >= 1e8 ? n.toExponential() : n;
-const specs: Record<string, Spec> = { ensemble, plasma, energy };
+type Design = Data & {
+  coils: Part[];
+  net: number;
+  low: number;
+  high: number;
+  load: number;
+  gross: number;
+  captured: number;
+  rejected: number;
+  magnets: number;
+  minimum: number;
+  discrepancy: number;
+  recirculation: number | null;
+  over: boolean;
+  weak: boolean;
+};
+const caution =
+  "Calor externo hipotético. Campo no vácuo. Sem previsão de confinamento, ignição ou ganho nuclear.";
+const concept: Spec = {
+  title: "A.R.K. conceitual",
+  blurb: caution,
+  fields: [
+    ["major", "Raio maior · m", 1.2],
+    ["minor", "Raio menor · m", 0.36],
+    ["turns", "Voltas", 12],
+    ["count", "Hélices", 2, [1, 2]],
+    ["current", "Corrente por hélice · A", 1000],
+    ["resistance", "Resistência por hélice · Ω", 0.002],
+    ["source", "Fonte ou referência", "Exemplo hipotético"],
+    ["heat", "Calor externo · W", 40000],
+    ["uncertainty", "Incerteza relativa ±", 0.1],
+    ["capture", "Fração captada", 0.8],
+    ["efficiency", "Rendimento elétrico", 0.3],
+    ["hot", "Fonte quente · K", 700],
+    ["cold", "Fonte fria · K", 300],
+    ["cryo", "Criogenia · W", 2000],
+    ["aux", "Auxiliares · W", 1000],
+    ["max_load", "Consumo máximo · W", 10000],
+    ["min_field", "Campo mínimo · T", 0.001],
+  ],
+  render: (data) => {
+    const r = data as Design;
+    return (
+      <>
+        <div className="metrics">
+          <div>
+            Saldo · W<b>{fmt(r.net)}</b>
+          </div>
+          <div>
+            Geração bruta · W<b>{fmt(r.gross)}</b>
+          </div>
+          <div>
+            Consumo · W<b>{fmt(r.load)}</b>
+          </div>
+          <div>
+            Fração recirculada
+            <b>
+              {r.recirculation === null ? "Indefinida" : fmt(r.recirculation)}
+            </b>
+          </div>
+        </div>
+        <div className="limits" role="status">
+          Saldo com variação apenas do calor externo de {fmt(r.low)} a{" "}
+          {fmt(r.high)} W. {r.over && <span>Consumo excedido. </span>}
+          {r.weak && <span>Campo insuficiente. </span>}
+          {!r.over && !r.weak && "Restrições atendidas."}
+        </div>
+        <div className="study-grid">
+          <Plot
+            series={r.samples}
+            column={1}
+            title="Uma hélice · |B| em T"
+            time="Azimute · °"
+          />
+          <Plot
+            series={r.samples}
+            column={2}
+            title="Duas hélices · |B| em T"
+            color="#ffbd60"
+            time="Azimute · °"
+          />
+        </div>
+        <p className="limits">
+          Seleção de {r.inputs.count} hélice(s) · mínimo amostrado{" "}
+          {fmt(r.minimum)} T · diferença máxima entre 32 e 64 segmentos por
+          volta {fmt(r.discrepancy)} T
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Parcela</th>
+              <th>Potência · W</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(
+              [
+                ["Calor captado", r.captured],
+                ["Calor não convertido", r.rejected],
+                ["Enrolamentos", r.magnets],
+                ["Criogenia", Number(r.inputs.cryo)],
+                ["Auxiliares", Number(r.inputs.aux)],
+              ] as const
+            ).map(([k, v]) => (
+              <tr key={k}>
+                <td>{k}</td>
+                <td>{fmt(v, 6)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  },
+};
+const specs: Record<string, Spec> = { ensemble, plasma, energy, concept };
 async function query(path: string, inputs?: Input) {
   const r = await fetch(
     base + path,
@@ -622,7 +738,13 @@ async function query(path: string, inputs?: Input) {
     );
   return data;
 }
-export default function Studies({ mode }: { mode: string }) {
+export default function Studies({
+  mode,
+  studio,
+}: {
+  mode: string;
+  studio: () => void;
+}) {
   const spec = specs[mode];
   const species = useLab((s) => s.data?.species);
   const [rows, list] = useState<Row[]>([]);
@@ -706,7 +828,7 @@ export default function Studies({ mode }: { mode: string }) {
                 ) : (
                   <input
                     name={k}
-                    type="number"
+                    type={k === "source" ? "text" : "number"}
                     step="any"
                     required
                     defaultValue={inputValue(result?.inputs[k] ?? v)}
@@ -776,6 +898,21 @@ export default function Studies({ mode }: { mode: string }) {
               ))}
             </div>
             {spec.render(result)}
+            {mode === "concept" && (
+              <button
+                className="primary"
+                onClick={() => {
+                  const coils = (result as Design).coils.map((c) => ({
+                    ...make("helix", 0),
+                    ...c,
+                  }));
+                  useScene.getState().commit(coils, coils[0].id);
+                  studio();
+                }}
+              >
+                Substituir montagem pelas hélices · 3D
+              </button>
+            )}
           </div>
         ) : (
           <div className="intro">
