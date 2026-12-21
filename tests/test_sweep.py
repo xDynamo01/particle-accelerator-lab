@@ -1,0 +1,27 @@
+from test_api import request
+import pytest
+from concept import Concept, simulate
+from sweep import Batch, optimize
+
+
+def test_rank(study_db):
+    data = dict(heat=40000, steps=5, budget=10)
+    r = request("POST", "studies/sweep", json=data).json()
+    assert r["samples"] == optimize(Batch(**data))["samples"]
+    valid = [x for x in r["samples"] if x[-1]]
+    assert 0 < len(valid) < 10
+    best = next(x for x in valid if x[-1] == 1)
+    assert best[5] == max(x[5] for x in valid)
+    single = simulate(Concept(heat=40000, current=best[0], count=best[1]))
+    assert best[2] == pytest.approx(single["minimum"])
+    assert best[5] == single["low"]
+    for fmt in ("md", "csv", "h5"):
+        assert request("GET", f"studies/{r['id']}/export/{fmt}").is_success
+
+
+def test_budget(study_db):
+    assert (
+        request("POST", "studies/sweep", json=dict(heat=1, budget=3)).status_code == 422
+    )
+    assert request("GET", "studies?mode=sweep").json() == []
+    assert optimize(Batch(heat=1, max_load=0))["feasible"] == 0

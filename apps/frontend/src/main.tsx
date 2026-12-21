@@ -124,6 +124,7 @@ function App() {
           <option value="plasma">Plasma eletrostático</option>
           <option value="energy">Energia e calor</option>
           <option value="concept">A.R.K. conceitual</option>
+          <option value="sweep">Varredura e otimização</option>
         </select>
         <div className="grow" />
         {mode === "studio" && <span title={name}>{name}</span>}

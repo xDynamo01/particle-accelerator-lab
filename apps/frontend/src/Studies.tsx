@@ -701,7 +701,113 @@ const concept: Spec = {
     );
   },
 };
-const specs: Record<string, Spec> = { ensemble, plasma, energy, concept };
+const sweep: Spec = {
+  title: "Varredura e otimização",
+  blurb: "Compare uma e duas hélices por corrente. " + caution,
+  fields: [
+    [
+      "objective",
+      "Maximizar",
+      "Saldo inferior",
+      ["Saldo inferior", "Campo mínimo"],
+    ],
+    ["start", "Início · A", 0],
+    ["stop", "Fim · A", 2000],
+    ["steps", "Pontos", 11],
+    ["budget", "Orçamento de avaliações", 50],
+    ...concept.fields.filter(([k]) => k !== "count" && k !== "current"),
+  ],
+  render: (r) => {
+    const rows = [...r.samples].sort((a, b) => (a[10] || 401) - (b[10] || 401));
+    const best = rows[0];
+    return (
+      <>
+        <div className="metrics">
+          <div>
+            Avaliações
+            <b>
+              {rows.length} / {r.inputs.budget}
+            </b>
+          </div>
+          <div>
+            Admissíveis<b>{rows.filter((x) => x[10]).length}</b>
+          </div>
+          <div>
+            Corrente ótima · A<b>{best[10] ? fmt(best[0]) : "—"}</b>
+          </div>
+          <div>
+            Hélices<b>{best[10] ? best[1] : "—"}</b>
+          </div>
+        </div>
+        <div className="limits" role="status">
+          {best[10]
+            ? "Melhor ponto da grade por " + r.inputs.objective
+            : "Nenhum ponto admissível"}
+          . Campo ≥ {r.inputs.min_field} T · consumo ≤ {r.inputs.max_load} W.
+          Faixa de saldo para ±{fmt(Number(r.inputs.uncertainty) * 100)}% de
+          calor. ΔB mede a diferença de discretização.
+        </div>
+        <div className="study-grid">
+          {[1, 2].map((n) => (
+            <Plot
+              key={n}
+              title={n + " × hélice · saldo inferior em W"}
+              series={r.samples.filter((x) => x[1] === n)}
+              time="Corrente · A"
+              column={5}
+            />
+          ))}
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "Posição",
+                  "A",
+                  "Hélices",
+                  "B mín · T",
+                  "Carga · W",
+                  "Saldo · W",
+                  "Faixa · W",
+                  "ΔB · T",
+                ].map((k) => (
+                  <th key={k}>{k}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((x, i) => (
+                <tr key={i}>
+                  <td>
+                    {x[10] ||
+                      [x[8] ? "B baixo" : "", x[9] ? "Excesso" : ""]
+                        .filter(Boolean)
+                        .join(" + ")}
+                  </td>
+                  {x.slice(0, 5).map((v, j) => (
+                    <td key={j}>{fmt(v, 5)}</td>
+                  ))}
+                  <td>
+                    {fmt(x[5])} a {fmt(x[6])}
+                  </td>
+                  <td>{fmt(x[7])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  },
+};
+const specs: Record<string, Spec> = {
+  sweep,
+  ensemble,
+  plasma,
+  energy,
+  concept,
+};
 async function query(path: string, inputs?: Input) {
   const r = await fetch(
     base + path,

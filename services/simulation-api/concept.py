@@ -9,13 +9,11 @@ Fraction = Annotated[float, Field(ge=0, le=1)]
 Power = Annotated[float, Field(ge=0, le=1e12)]
 
 
-class Concept(BaseModel):
+class BaseCase(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
     major: float = Field(default=1.2, ge=0.5, le=3)
     minor: float = Field(default=0.36, ge=0.08, le=1)
     turns: int = Field(default=12, ge=3, le=20)
-    count: Literal[1, 2] = 2
-    current: float = Field(default=1000, ge=-1e6, le=1e6)
     resistance: float = Field(default=0.002, ge=0, le=1e3)
     source: str = Field(default="Exemplo hipotético", max_length=300, pattern=r"\S")
     heat: Power
@@ -38,6 +36,11 @@ class Concept(BaseModel):
                 "Exija T quente > T fria e rendimento ≤ 1 − T fria/T quente."
             )
         return self
+
+
+class Concept(BaseCase):
+    count: Literal[1, 2] = 2
+    current: float = Field(default=1000, ge=-1e6, le=1e6)
 
 
 def curves(d: Concept) -> tuple[list, np.ndarray]:

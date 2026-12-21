@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import archive
 import concept
+import sweep
 import energy
 import ensemble
 import h5py  # type: ignore[import-untyped]
@@ -108,7 +109,9 @@ def read(key: str) -> dict:
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
-    if record["mode"] == "concept":
+    if record["mode"] == "sweep":
+        lines += sweep.summary(record)
+    elif record["mode"] == "concept":
         lines += concept.summary(record)
     elif record["mode"] == "ensemble":
         lines += [
@@ -218,6 +221,14 @@ def particles(data: ensemble.Ensemble) -> dict:
 def electrostatic(data: plasma.Plasma) -> dict:
     try:
         return save("plasma", data, plasma.simulate(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/sweep")
+def batch(data: sweep.Batch) -> dict:
+    try:
+        return save("sweep", data, sweep.optimize(data))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
