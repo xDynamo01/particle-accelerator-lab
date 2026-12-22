@@ -40,3 +40,9 @@ O ensaio apps/desktop/smoke.ps1 verifica a soma e usa uma extração em diretór
 Na raiz, execute uv run pytest -q, uv run ruff check, uv run mypy services, npm run lint, npm test e npm run build. Instale os navegadores com npx playwright install chromium firefox. Execute npm run e2e e depois npm run e2e -- physics.spec.ts --browser=firefox, sem sobrepor as portas. Os novos fluxos verificam a série elétrica completa em HDF5, o estudo transversal e os parâmetros vindos das quatro peças da bancada. Para repetir as tabelas use uv run python e cada script de benchmarks, incluindo advanced.py. O painel espera 48 comparações.
 
 O teste de grades força a disputa por partes com barreiras entre participantes em uma mesma máquina. O primeiro cenário usa threads e o segundo processos independentes. A validação de recuperação compara todas as amostras reconstituídas. O teste do pacote com apps/desktop/smoke.ps1 inclui oito estudos, os relatórios e a bancada com RK4 em perfil isolado.
+
+
+## 1.3.0
+A suíte local soma 106 testes Python, nove Vitest e 32 fluxos Chromium. Os três fluxos de physics.spec.ts também são verificados no Firefox. A navegação por teclado percorre os treze formulários de estudos. test_roundtrips.py valida armazenamento, formato de projeto, exportação e grades dos novos modelos. O teste do primeiro circuito inicialmente procurou um identificador isolado em um elemento que incluía também a duração. A verificação passou a localizar o modelo e checar o resultado do ramo, o relatório e a rejeição de uma rede sem fonte.
+
+Execute também uv run python benchmarks/multiphysics.py. Os 60 casos de referência estão em seis arquivos Markdown. O teste de desempenho separado usa benchmarks/ensembles.py. A distribuição é gerada por apps/desktop/build.ps1 e testada por apps/desktop/smoke.ps1. O teste do pacote usa uma tabela sintética identificada como teste de integração, exclusiva da suíte.

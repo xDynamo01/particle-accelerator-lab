@@ -36,7 +36,16 @@ def encode(record: dict) -> bytes:
     with h5py.File(stream, "w") as file:
         file.attrs["format"] = "ark-study/1"
         meta = record.copy()
-        for name in ["samples", "density", "phase", "field", "potential", "ac"]:
+        for name in [
+            "samples",
+            "density",
+            "phase",
+            "field",
+            "potential",
+            "ac",
+            "thermal",
+            "magnetic",
+        ]:
             if name in meta:
                 ds = file.create_dataset(
                     name,
@@ -72,7 +81,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.2.0",
+        "app_version": "1.3.0",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -114,7 +123,36 @@ def read(key: str) -> dict:
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
-    if record["mode"] == "grid":
+    if record["mode"] == "csda":
+        lines += [
+            "## Perda contínua entre energias tabeladas",
+            f"Percurso mássico {record['path']:.7g} g/cm² · perda {record['loss']:.7g} MeV · {record['points']} pares informados.",
+            "Tabela fornecida pelo usuário, sem autenticação. O percurso não mede profundidade projetada.",
+        ]
+    elif record["mode"] == "mesh":
+        lines += [
+            "## Rede em regime senoidal",
+            f"Perdas {record['loss']:.7g} W · resíduo nodal máximo {record['error']:.6g} A",
+            "|Ramo|V eficaz|A eficaz|W|var|Fase I (°)|",
+            "|---|---|---|---|---|---|",
+        ]
+        lines += ["|" + "|".join(map(str, row)) + "|" for row in record["branches"]]
+    elif record["mode"] == "motor":
+        lines += [
+            "## Motor CC com fluxo não linear",
+            f"Trabalho na carga {record['output']:.6g} J · rendimento integrado {record['efficiency']:.5%} · resíduo {record['error']:.4g} J",
+        ]
+    elif record["mode"] == "box":
+        lines += [
+            "## Condução em bloco",
+            f"Máxima {record['peak']:.6g} K · resíduo {record['error']:.5g} J. Faces isotérmicas.",
+        ]
+    elif record["mode"] == "empic":
+        lines += [
+            "## PIC eletromagnético periódico",
+            f"ω/ωp {record['omega']:.7g} · referência {record['reference']:.7g} · deriva {record['drift']:.5%} · resíduo de Gauss {record['error']:.4g}. Íons fixos, perturbação fria, sem colisões.",
+        ]
+    elif record["mode"] == "grid":
         p = record["inputs"]
         lines += [
             f"## {p['mode']} · {p['axis']} · parte {p['part']} de {p['parts']}",

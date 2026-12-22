@@ -51,7 +51,7 @@ def participate(path: Path, execute):
     signature = hashlib.sha256(
         plan.model_dump_json(exclude={"part"}).encode()
     ).hexdigest()[:20]
-    folder = path.parent / ("ARK-1.2.0-" + signature)
+    folder = path.parent / ("ARK-1.3.0-" + signature)
     folder.mkdir(exist_ok=True)
     if folder.resolve().parent != path.parent.resolve():
         raise ValueError("Pasta de resultados redirecionada.")

@@ -25,6 +25,7 @@ jobs:
       - run: uv run python benchmarks/geometry.py
       - run: uv run python benchmarks/landau.py
       - run: uv run python benchmarks/advanced.py
+      - run: uv run python benchmarks/multiphysics.py
 
       - run: ./apps/desktop/build.ps1 -ReuseWeb
       - run: ./apps/desktop/smoke.ps1

@@ -281,3 +281,21 @@
     #07182533 2px 3px
   );
 }
+
+.study fieldset .netlist {
+  display: grid;
+  gap: 6px;
+  justify-content: stretch;
+}
+.netlist textarea {
+  resize: vertical;
+  min-height: 116px;
+  color: #b1f4ff;
+  padding: 10px;
+  background: #071420;
+  border: 1px solid #30506b;
+  font: 13px/1.6 monospace;
+}
+.netlist textarea:focus-visible {
+  outline: 2px solid #58e3f7;
+}

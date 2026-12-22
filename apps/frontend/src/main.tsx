@@ -169,6 +169,11 @@ function App() {
           <option value="concept">A.R.K. conceitual</option>
           <option value="grid">Grades de parâmetros</option>
           <option value="ac">Circuito CA e calor</option>
+          <option value="csda">Perda em materiais</option>
+          <option value="mesh">Redes de circuitos CA</option>
+          <option value="motor">Motor CC</option>
+          <option value="box">Condução 3D</option>
+          <option value="empic">PIC eletromagnético</option>
           <option value="em">Onda eletromagnética</option>
           <option value="pic">Plasma 3D · PIC</option>
           <option value="projects">Projetos</option>

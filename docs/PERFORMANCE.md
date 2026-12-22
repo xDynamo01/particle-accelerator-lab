@@ -14,3 +14,6 @@ Na 1.0.1, a interface usa o serviço de fila para estudos M9 a M13. Ver ADR/002-
 
 
 Na 1.1.0 o Vite separa o núcleo do Three.js e o renderizador. O maior arquivo JavaScript mediu 422 kB minificado nesta compilação. A divisão reduz o tamanho do arquivo principal e mantém o custo de carregar o renderizador quando a cena é aberta. O monitor mostra o pico de memória amostrado no filho e os contadores da GPU do sistema disponíveis no Windows. Os valores de GPU incluem outros aplicativos.
+
+
+Na 1.3.0 a regressão de desempenho foi repetida em diretório separado, em paralelo com testes de interface. As medianas de uma e duas threads em ms foram 79,68 e 77,37 para 256 partículas, 93,76 e 192,22 para 2.048 e 426,56 e 498,65 para 16.384. Os resultados numéricos foram iguais. Os tempos do painel são os da compilação de referência anterior. A carga concorrente impede comparar essas medições como ganho ou regressão de desempenho.

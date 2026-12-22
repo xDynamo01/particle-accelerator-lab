@@ -15,11 +15,14 @@ import archive
 import coupled
 import grid
 import journal
+import machines
 import pic
 import psutil
 import science
+import stopping
 import studies
 import transverse
+import volumes
 from fastapi import APIRouter, HTTPException
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
@@ -36,6 +39,11 @@ jobs: dict[str, dict] = {}
 active = {"queued", "running", "saving"}
 models: dict[str, type[BaseModel]] = {
     "refine": Refinement,
+    "csda": stopping.Table,
+    "mesh": machines.Mesh,
+    "motor": machines.Motor,
+    "box": volumes.Box,
+    "empic": volumes.Pulse,
     "ac": alternating.Circuit,
     "em": transverse.Wave,
     "network": coupled.Network,
@@ -48,6 +56,11 @@ models: dict[str, type[BaseModel]] = {
     "sweep": studies.sweep.Batch,
 }
 solvers = {
+    "csda": stopping.simulate,
+    "mesh": machines.circuit,
+    "motor": machines.motor,
+    "box": volumes.heat,
+    "empic": volumes.em_pic,
     "ac": alternating.simulate,
     "em": transverse.simulate,
     "network": coupled.simulate,
@@ -69,7 +82,7 @@ def compute(mode, data, path, snapshot):
                 windings=data.windings(),
                 checkpoint=snapshot,
             )
-        elif mode in ("plasma", "pic", "ensemble"):
+        elif mode in ("plasma", "pic", "ensemble", "empic"):
             result = solvers[mode](data, snapshot)
         elif mode == "grid":
             result = grid.simulate(data, snapshot)
@@ -138,7 +151,7 @@ def run(job, data):
                 inputs = data.model_dump(exclude={"experiment"})
                 if "method" not in data.model_fields_set:
                     inputs.pop("method")
-                archive.save(inputs, data.experiment, output_data, "1.2.0", identifier)
+                archive.save(inputs, data.experiment, output_data, "1.3.0", identifier)
             elif mode == "refine":
                 archive.convergence(data.key, output_data)
                 identifier = data.key

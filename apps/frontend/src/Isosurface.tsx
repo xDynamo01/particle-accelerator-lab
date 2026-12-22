@@ -6,13 +6,19 @@ import { DoubleSide, MeshStandardMaterial } from "three";
 export default function Isosurface({
   volume,
   level,
+  dimensions,
 }: {
   volume: number[][][];
   level: number;
+  dimensions?: [number, number, number];
 }) {
+  const bounded = Boolean(dimensions);
   const mesh = useMemo(() => {
     const n = volume.length,
-      m = n + 3;
+      period = bounded ? n - 1 : n,
+      m = period + 3;
+    const cell = (i: number) =>
+      bounded ? Math.min(n - 1, Math.max(0, i - 1)) : (i + n - 1) % n;
     const object = new MarchingCubes(
       m,
       new MeshStandardMaterial({
@@ -28,18 +34,13 @@ export default function Isosurface({
     for (let x = 0; x < m; x++)
       for (let y = 0; y < m; y++)
         for (let z = 0; z < m; z++)
-          object.setCell(
-            x,
-            y,
-            z,
-            volume[(x + n - 1) % n][(y + n - 1) % n][(z + n - 1) % n],
-          );
+          object.setCell(x, y, z, volume[cell(x)][cell(y)][cell(z)]);
     object.isolation = level;
     object.update();
-    object.scale.setScalar(m / n);
-    object.position.setScalar(1 / n);
+    object.scale.setScalar(m / period);
+    object.position.setScalar(1 / period);
     return object;
-  }, [volume, level]);
+  }, [volume, level, bounded]);
   useEffect(
     () => () => {
       mesh.geometry.dispose();
@@ -52,12 +53,24 @@ export default function Isosurface({
       <Canvas frameloop="demand" camera={{ position: [3, 2, 4], fov: 42 }}>
         <ambientLight intensity={1.1} />
         <directionalLight intensity={2} position={[2, 3, 4]} />
-        <primitive object={mesh} />
-        <mesh>
-          <boxGeometry args={[2, 2, 2]} />
-          <meshBasicMaterial visible={false} />
-          <Edges color="#607c9a" />
-        </mesh>
+        <group
+          scale={
+            dimensions
+              ? (dimensions.map((x) => x / Math.max(...dimensions)) as [
+                  number,
+                  number,
+                  number,
+                ])
+              : 1
+          }
+        >
+          <primitive object={mesh} />
+          <mesh>
+            <boxGeometry args={[2, 2, 2]} />
+            <meshBasicMaterial visible={false} />
+            <Edges color="#607c9a" />
+          </mesh>
+        </group>
         <axesHelper args={[1.2]} />
         <OrbitControls />
       </Canvas>

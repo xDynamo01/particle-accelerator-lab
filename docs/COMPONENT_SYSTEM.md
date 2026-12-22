@@ -14,3 +14,7 @@ A biblioteca contém 50 definições adicionais em modules.json. A prévia indiv
 
 ## Transferência CA em 1.2.0
 A propriedade opcional circuit da peça conserva a tensão e a frequência da fonte, a indutância de referência e a permeabilidade do indutor ou a capacitância do capacitor. O resistor usa a resistência da porta térmica. A transferência explícita copia um componente por tipo em série e mantém os parâmetros independentes da barra. Alterações posteriores na bancada exigem nova transferência. O modelo CC continua separado.
+
+
+## Modelos de 1.3.0
+A topologia do novo estudo de redes vem dos terminais escritos em cada linha. Não se deduz a conectividade pelo encaixe das geometrias. Os modelos de motor e de bloco térmico têm parâmetros independentes da cena e podem ser gravados em Projetos. Uma peça de nome semelhante não aciona implicitamente esses cálculos.

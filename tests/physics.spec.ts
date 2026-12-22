@@ -16,6 +16,10 @@ test("series AC and HDF5 round trip", async ({ page, browserName }) => {
   await page.getByLabel("Importar série HDF5").setInputFiles(path!);
   await page.getByText("Visualizar série").click();
   await expect(page.getByText("Corrente importada · A")).toBeVisible();
+  await page.getByText("Reproduzir no histórico").click();
+  await expect(page.getByText(/Amostras e camadas coincidem/)).toBeVisible({
+    timeout: 20000,
+  });
   await page.getByText("Abrir experimento").click();
   await expect(mode).toHaveValue("ac");
 });

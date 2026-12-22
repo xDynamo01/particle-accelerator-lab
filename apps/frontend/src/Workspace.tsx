@@ -4,6 +4,7 @@ import { useScene, parse } from "./model";
 import { useLab, loadExperiment, saveExperiment } from "./Lab";
 import { task } from "./tasks";
 import { Heat, Plot } from "./Studies";
+import multiphysics from "../../../docs/MULTIPHYSICS.md?raw";
 import advanced from "../../../docs/ADVANCED.md?raw";
 import boris from "../../../docs/BENCHMARKS.md?raw";
 import field from "../../../docs/FIELD_BENCHMARKS.md?raw";
@@ -167,58 +168,60 @@ function Validation() {
         Relatórios da compilação local. Confira tolerâncias e modelos no
         diretório docs.
       </small>
-      {[boris, field, geometry, landau, advanced, speed].map((md, i) => {
-        const rows = md
-          .split("\n")
-          .filter(
-            (row) =>
-              row.startsWith("|") &&
-              !row.startsWith("|-") &&
-              !row.startsWith("|:"),
-          )
-          .map((row) =>
-            row
-              .trim()
-              .slice(1, -1)
-              .split("|")
-              .map((x) => x.trim()),
+      {[boris, field, geometry, landau, advanced, multiphysics, speed].map(
+        (md, i) => {
+          const rows = md
+            .split("\n")
+            .filter(
+              (row) =>
+                row.startsWith("|") &&
+                !row.startsWith("|-") &&
+                !row.startsWith("|:"),
+            )
+            .map((row) =>
+              row
+                .trim()
+                .slice(1, -1)
+                .split("|")
+                .map((x) => x.trim()),
+            );
+          return (
+            <details key={i} open={i === 0}>
+              <summary>
+                {md.split("\n")[0].replace(/^# /, "")} · {rows.length - 1} casos
+              </summary>
+              <small>{md.split("\n")[2]}</small>
+              <table>
+                <tbody>
+                  {rows.map((row, k) => (
+                    <tr key={k}>
+                      {row.map((v, j) =>
+                        k ? (
+                          <td
+                            key={j}
+                            style={{
+                              color:
+                                v === "Passou"
+                                  ? "#55c9a5"
+                                  : v.includes("Falh")
+                                    ? "#ff8066"
+                                    : undefined,
+                            }}
+                          >
+                            {v}
+                          </td>
+                        ) : (
+                          <th key={j}>{v}</th>
+                        ),
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           );
-        return (
-          <details key={i} open={i === 0}>
-            <summary>
-              {md.split("\n")[0].replace(/^# /, "")} · {rows.length - 1} casos
-            </summary>
-            <small>{md.split("\n")[2]}</small>
-            <table>
-              <tbody>
-                {rows.map((row, k) => (
-                  <tr key={k}>
-                    {row.map((v, j) =>
-                      k ? (
-                        <td
-                          key={j}
-                          style={{
-                            color:
-                              v === "Passou"
-                                ? "#55c9a5"
-                                : v.includes("Falh")
-                                  ? "#ff8066"
-                                  : undefined,
-                          }}
-                        >
-                          {v}
-                        </td>
-                      ) : (
-                        <th key={j}>{v}</th>
-                      ),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        );
-      })}
+        },
+      )}
     </>
   );
 }
@@ -243,6 +246,8 @@ function Layers({ entry }: { entry: Entry }) {
   const layers = entry.payload.volumes as
     | {
         potential?: number[][][][];
+        thermal?: number[][][][];
+        magnetic?: number[][][][];
         phase?: number[][][];
         density?: number[][][];
         field?: number[][];
@@ -254,7 +259,7 @@ function Layers({ entry }: { entry: Entry }) {
     return (
       <Plot title="Corrente importada · A" column={2} series={layers.ac} />
     );
-  const cubes = layers.potential;
+  const cubes = layers.potential ?? layers.thermal ?? layers.magnetic;
   const data = cubes ?? layers.density ?? layers.phase;
   if (!data) return null;
   const step = Math.min(i, data.length - 1);
@@ -269,8 +274,16 @@ function Layers({ entry }: { entry: Entry }) {
   return (
     <div style={{ maxWidth: 540 }}>
       <h3>
-        {volume ? "Potencial" : layers.phase ? "Espaço de fase" : "Densidade"} ·
-        HDF5
+        {layers.thermal
+          ? "Temperatura"
+          : layers.magnetic
+            ? "Campo magnético"
+            : volume
+              ? "Potencial"
+              : layers.phase
+                ? "Espaço de fase"
+                : "Densidade"}{" "}
+        · HDF5
       </h3>
       <label>
         Quadro importado {step + 1}/{data.length}
@@ -297,10 +310,20 @@ function Layers({ entry }: { entry: Entry }) {
       <Heat
         matrix={matrix}
         peak={max}
-        min={layers.density ? 0 : -max}
+        min={layers.density || layers.magnetic || layers.thermal ? 0 : -max}
         x="X"
         y={layers.phase ? "Velocidade" : "Y"}
-        unit={volume ? "V" : layers.phase ? "δf" : "partículas/m²"}
+        unit={
+          layers.thermal
+            ? "K"
+            : layers.magnetic
+              ? "T"
+              : volume
+                ? "V"
+                : layers.phase
+                  ? "δf"
+                  : "partículas/m²"
+        }
       />
       {layers.field?.[step] && (
         <Plot
@@ -311,6 +334,80 @@ function Layers({ entry }: { entry: Entry }) {
         />
       )}
     </div>
+  );
+}
+function Replay({ entry }: { entry: Entry }) {
+  const [message, notify] = useState(""),
+    [running, wait] = useState(false);
+  const meta = entry.payload.metadata as Record<string, unknown> | undefined;
+  if (!meta) return null;
+  const mode =
+    entry.payload.format === "ark-runs/1" ? "run" : String(meta.mode);
+  const valid = [
+    "run",
+    "network",
+    "grid",
+    "ac",
+    "em",
+    "mesh",
+    "motor",
+    "box",
+    "empic",
+    "csda",
+    "plasma",
+    "ensemble",
+    "energy",
+    "sweep",
+    "concept",
+    "pic",
+  ].includes(mode);
+  async function repeat() {
+    wait(true);
+    notify("Calculando…");
+    try {
+      const payload =
+        mode === "run"
+          ? {
+              ...(meta!.inputs as object),
+              experiment: JSON.stringify(meta!.experiment),
+            }
+          : meta!.inputs;
+      const result = await task(mode, payload);
+      const same =
+        JSON.stringify(result.samples) ===
+          JSON.stringify(entry.payload.samples) &&
+        Object.entries(entry.payload.volumes ?? {}).every(
+          ([key, value]) =>
+            JSON.stringify(result[key]) === JSON.stringify(value),
+        );
+      notify(
+        (same
+          ? "Amostras e camadas coincidem"
+          : "Foram encontradas diferenças") +
+          " · nova execução " +
+          result.id.slice(0, 8),
+      );
+    } catch (e) {
+      notify(String(e));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <details>
+        <summary>Metadados do HDF5</summary>
+        <pre style={{ maxHeight: 230, overflow: "auto" }}>
+          {JSON.stringify(meta, null, 2)}
+        </pre>
+      </details>
+      {valid && (
+        <button disabled={running} onClick={repeat}>
+          Reproduzir no histórico
+        </button>
+      )}
+      <p role="status">{message}</p>
+    </>
   );
 }
 function Projects({ open }: { open: (s: string) => void }) {
@@ -331,6 +428,11 @@ function Projects({ open }: { open: (s: string) => void }) {
     "pic",
     "ac",
     "em",
+    "mesh",
+    "motor",
+    "box",
+    "empic",
+    "csda",
   ];
   const [mode, change] = useState("energy");
   useEffect(() => {
@@ -620,6 +722,7 @@ function Projects({ open }: { open: (s: string) => void }) {
           </table>
           {series && (
             <>
+              <Replay key={project.entries.indexOf(series)} entry={series} />
               <Layers entry={series} />
               <select
                 aria-label="Coluna importada"

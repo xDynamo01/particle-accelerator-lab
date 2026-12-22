@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
+import detector
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 from science import catalog
@@ -151,7 +152,20 @@ def propagate(
         maps = [np.array(a) for a in images]
         rng.bit_generator.state = rng_state
     for i in range(start, data.steps + 1):
-        if i and reflect:
+        if i and data.boundary == "Detector":
+            detector.advance(
+                x,
+                v,
+                alive,
+                2 * kick / data.dt,
+                2 * t / data.dt,
+                data.dt,
+                half,
+                exits,
+                detections,
+                (i - 1) * data.dt,
+            )
+        elif i and reflect:
             rotate()
             reflected_flight(x, v, 2 * kick / data.dt, data.dt, half, exits)
             rotate()
@@ -187,17 +201,6 @@ def propagate(
             axis = fractions.argmin(axis=1)
             sides = 2 * axis + (delta[np.arange(len(axis)), axis] > 0)
             exits += np.bincount(sides, minlength=6)
-            if data.boundary == "Detector" and len(detections) < 128:
-                ids = np.flatnonzero(outside)
-                for j in range(min(len(axis), 128 - len(detections))):
-                    f = fractions[j, axis[j]]
-                    detections.append(
-                        [
-                            float((i - 1 + f) * data.dt),
-                            int(sides[j]),
-                            *(prev[ids[j]] + delta[j] * f).tolist(),
-                        ]
-                    )
             alive[outside] = False
         if i and data.scattering:
             hit = alive & (rng.random(n) < -np.expm1(-data.scattering * data.dt))
@@ -348,7 +351,11 @@ def simulate(data: Ensemble, snapshot=None) -> dict:
             [step * data.dt, count, data.count - count, row[1], *center, rms]
         )
     return {
-        "model": "homogeneous-boris/1" if data.pairs else "independent-boris/1",
+        "model": "analytic-detector/1"
+        if data.boundary == "Detector"
+        else "homogeneous-boris/1"
+        if data.pairs
+        else "independent-boris/1",
         "columns": ["t_s", "active", "lost", "kinetic_J", "x_m", "y_m", "z_m", "rms_m"],
         "samples": samples,
         "species": stats,

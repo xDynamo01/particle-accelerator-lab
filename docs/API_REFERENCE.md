@@ -46,3 +46,15 @@ POST /api/v1/grid/check valida um plano como {"mode":"concept","base":{"heat":40
 POST /api/v1/jobs/ac aceita os valores padrão com {}. Os campos incluem rms (V), frequency (Hz), resistance (Ω), inductance (H), permeability (relativa), capacitance (F), length (m), area (m²), conductivity (W/m/K), volumetric (J/m³/K), ambient (K), duration (s) e cells. samples registra a série térmica, ac registra tempo, tensão, corrente e potência instantânea. phase_deg é o argumento de Z.
 
 POST /api/v1/jobs/em aceita density (m⁻³), ratio (ck/ωp), amplitude (V/m) e step (ω Δt). omega e reference são normalizadas por wp em rad/s. O modo pic acrescenta ions com Fixos, Prótons ou Pósitrons. O modo ensemble admite pairs em s⁻¹ com padrão zero. A grade ac maximiza o fator de potência, a em maximiza o negativo do erro relativo de frequência. O retorno do importador HDF5 inclui volumes no objeto de série e, quando reconhecida, uma entrada de parâmetros ou montagem. O histórico é preservado.
+
+
+## 1.3.0
+Os modos adicionais aceitam POST /api/v1/jobs/{mode} e usam as rotas de estudos para consulta e exportação.
+
+- mesh recebe netlist, probe, frequency e span. Cada linha contém identificador iniciado por R, L, C, V ou I, nó de origem, nó de destino e valor positivo em SI. Fontes admitem um quinto campo de fase em graus. O nó 0 é referência. Limites de 64 ramos e nós de 0 a 64. A primeira coluna é frequência em Hz.
+- motor recebe voltage, resistance, leakage, magnetic, knee, constant, inertia, friction, load e duration, todos em SI.
+- box recebe cells, length, width, height, conductivity, volumetric, ambient, initial, power e duration. thermal contém 21 volumes de temperatura em K.
+- empic recebe cells, density, ratio, amplitude, step e wave. magnetic contém 17 volumes do módulo de B em T. indices associa volumes e amostras.
+- csda requer material, particle, source, upper, lower e values. Cada linha da tabela contém dois números separados por espaço. Limite de 500 pontos em ordem crescente e 16.000 caracteres.
+
+O importador de projetos preserva o objeto metadata das imagens válidas e identifica o formato em format. A reprodução cria uma tarefa a partir das entradas e mantém os dados originais. O recálculo de grades reunidas usa parts = part = 1.

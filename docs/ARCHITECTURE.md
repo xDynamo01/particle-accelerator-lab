@@ -19,3 +19,7 @@ A montagem serializa a hierarquia lógica e portas térmicas com identificadores
 
 ## 1.2.0
 alternating.py e transverse.py usam o mesmo contrato de jobs e studies. O campo phase_deg é escalar e a matriz ac recebe as amostras periódicas do circuito. O leitor de projetos trata datasets numéricos e parâmetros como entradas separadas. O controlador delega a shared.py o bloqueio e a reunião de partes e à fila local o cálculo de cada parte. Consulte ADR/003-shared.md.
+
+
+## 1.3.0
+machines.py implementa os dois modelos elétricos. volumes.py resolve a difusão e o PIC eletromagnético, com armazenamento HDF5 específico para matrizes 4D. detector.py localiza impactos em campos constantes. stopping.py integra dados tabulares com proveniência declarada. Os modelos usam a fila e o histórico comuns. A reprodução de HDF5 envia somente as entradas dos modos reconhecidos para nova validação, sem injetar os metadados importados no banco de resultados.

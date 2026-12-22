@@ -42,7 +42,7 @@ try {
   await page.getByTitle("Inspecionar montagem").click();
   await page.getByTitle("Restaurar câmera").click();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: ".release/desktop120.png" });
+  await page.screenshot({ path: ".release/desktop130.png" });
   const mode = page.getByLabel("Ambiente", { exact: true });
   for (const name of [
     "ensemble",
@@ -52,11 +52,28 @@ try {
     "sweep",
     "ac",
     "em",
+    "mesh",
+    "motor",
+    "box",
+    "empic",
+    "csda",
     "pic",
   ]) {
     await mode.selectOption(name);
+    if (name === "csda") {
+      await page
+        .getByLabel("Material", { exact: true })
+        .fill("Teste matemático");
+      await page.getByLabel("Partícula", { exact: true }).fill("Hipotética");
+      await page
+        .getByLabel("Fonte e versão")
+        .fill("Teste de integração de constante");
+      await page.getByLabel("Tabela de frenagem").fill("0.1 2\n1 2");
+    }
     await page.getByText("Executar estudo").click();
-    await expect(page.getByText("Relatório")).toBeVisible({ timeout: 16000 });
+    await expect(page.getByText("Relatório")).toBeVisible({
+      timeout: name === "empic" ? 40000 : 16000,
+    });
     const href = await page.getByText("Relatório").getAttribute("href");
     expect((await page.request.get(url + href)).ok()).toBeTruthy();
     if (name === "concept")
@@ -71,6 +88,45 @@ try {
       })
     ).status(),
   ).toBe(403);
+  await mode.selectOption("grid");
+  const plan = {
+    mode: "mesh",
+    axis: "frequency",
+    start: 30,
+    stop: 50,
+    points: 2,
+    budget: 2,
+    parts: 1,
+    part: 1,
+    base: {},
+  };
+  const job = await page.request.post(url + "/api/v1/jobs/grid", {
+    data: plan,
+  });
+  expect(job.ok()).toBeTruthy();
+  const key = (await job.json()).id;
+  const status = async () =>
+    await (await page.request.get(url + "/api/v1/jobs/" + key)).json();
+  await expect
+    .poll(async () => (await status()).state, { timeout: 25000 })
+    .toBe("done");
+  const fragment = await (
+    await page.request.get(url + "/api/v1/studies/" + (await status()).result)
+  ).json();
+  await page
+    .getByLabel(/Unir resultados/)
+    .setInputFiles({
+      name: "global.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ inputs: fragment.inputs, samples: fragment.samples }),
+      ),
+    });
+  await page.getByText("Conferir por recálculo local").click();
+  await expect(
+    page.getByText("Todos os pontos coincidem com o cálculo local."),
+  ).toBeVisible({ timeout: 25000 });
+  console.log("grid OK");
   expect(errors).toEqual([]);
 } finally {
   await browser.close();

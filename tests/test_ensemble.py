@@ -127,3 +127,20 @@ def test_reflection_fields():
         assert sum(r["species"][0]["faces"]) > 0
         assert r["samples"][-1][1] == 4
         assert r["species"][0]["max_work_error_J"] < 1e-29
+
+
+def test_detector_turnaround_and_arc():
+    from detector import advance
+
+    for a, b, vx, radius, expected in [
+        (-2.0, 0.0, 1.0, 0.2, (1 - np.sqrt(0.2)) / 2),
+        (0.0, 0.05, 1.0, 0.5, np.arcsin(0.025) / 0.05),
+    ]:
+        pos = np.zeros((1, 3))
+        v = np.array([[vx, 0.0, 0.0]])
+        mask = np.ones(1, dtype=bool)
+        events = []
+        advance(pos, v, mask, a, b, 1.0, radius, np.zeros(6, dtype=int), events, 0.0)
+        assert not mask[0] and events[0][1] == 1
+        assert events[0][0] == pytest.approx(expected, abs=1e-12)
+        assert events[0][2] == pytest.approx(radius, abs=1e-12)

@@ -9,3 +9,6 @@ Na versão 1.0.0, M12 e M13 compartilham um balanço estacionário com entrada e
 
 ## Revisão posterior aos marcos
 A 1.1.0 segue a lista de pendências da revisão anterior. Consulte REVISAO-1.1.0.md para os critérios executados e os limites científicos e de distribuição.
+
+
+A revisão 1.3.0 amplia os modelos especializados e a recuperação de dados da 1.2.0. Consulte REVISAO-1.3.0.md para as verificações locais e as pendências externas.

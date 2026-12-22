@@ -456,7 +456,7 @@ function EnsembleView({ result: r }: { result: Ensemble }) {
 const ensemble: Spec = {
   title: "Conjunto de partículas",
   blurb:
-    "Boris clássico · campos uniformes próprios deste estudo. Espalhamento elástico isotrópico opcional. Sem carga espacial ou influência das peças 3D.",
+    "Boris clássico ou voo analítico no detector · campos uniformes. Espalhamento elástico isotrópico opcional. Sem carga espacial ou influência das peças 3D.",
   fields: [
     ["first", "Espécie A", "e−"],
     ["second", "Espécie B", "p+ / H+"],
@@ -1219,7 +1219,358 @@ const em: Spec = {
     );
   },
 };
+type LabResult = Data & {
+  error: number;
+  loss: number;
+  balance: number;
+  peak: number;
+  output: number;
+  efficiency: number;
+  omega: number;
+  reference: number;
+  drift: number;
+  length: number;
+  indices?: number[];
+  thermal?: number[][][][];
+  magnetic?: number[][][][];
+  branches: (number | string)[][];
+};
+function measurements(r: LabResult, mode: string): Record<string, number> {
+  if (mode === "mesh")
+    return {
+      "Tensão na sonda · V": r.samples[40][1],
+      "Perdas · W": r.loss,
+      "Resíduo nodal · A": r.error,
+      "Desequilíbrio · VA": r.balance,
+    };
+  if (mode === "motor")
+    return {
+      "Rotação final · rad/s": r.samples.at(-1)![2],
+      "Trabalho útil · J": r.output,
+      "Rendimento · %": r.efficiency * 100,
+      "Resíduo · J": r.error,
+    };
+  if (mode === "box")
+    return {
+      "Pico · K": r.peak,
+      "Calor removido · J": r.samples.at(-1)![3],
+      "Resíduo · J": r.error,
+    };
+  return {
+    "ω/ωp medido": r.omega,
+    Referência: r.reference,
+    "Erro relativo · %": 100 * Math.abs(1 - r.omega / r.reference),
+    "Deriva · %": 100 * r.drift,
+    "Resíduo de Gauss": r.error,
+  };
+}
+function Readings({ r, mode }: { r: LabResult; mode: string }) {
+  return (
+    <div className="metrics">
+      {Object.entries(measurements(r, mode)).map(([key, n]) => (
+        <div key={key}>
+          {key}
+          <b>{fmt(n, 5)}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+const mesh: Spec = {
+  title: "Análise nodal de circuitos CA",
+  blurb:
+    "Um ramo por linha. Informe nome, nó de origem, nó de destino, valor em SI e fase opcional em graus para fontes. Use R, L, C, V ou I e o nó 0 como referência. Fontes em valores eficazes.",
+  fields: [
+    [
+      "netlist",
+      "Ramos do circuito",
+      "V1 1 0 10\nR1 1 2 10\nR2 2 0 20\nC1 2 0 0.001",
+    ],
+    ["probe", "Nó da sonda", 2],
+    ["frequency", "Frequência central · Hz", 50],
+    ["span", "Fator de varredura", 10],
+  ],
+  render: (d) => {
+    const r = d as LabResult;
+    return (
+      <>
+        <Readings r={r} mode="mesh" />
+        <h3>Ramos a {r.inputs.frequency} Hz · potência positiva absorvida</h3>
+        <table>
+          <thead>
+            <tr>
+              {[
+                "Ramo",
+                "Tensão · V",
+                "Corrente · A",
+                "Ativa · W",
+                "Reativa · var",
+                "Fase I · °",
+              ].map((x) => (
+                <th key={x}>{x}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {r.branches.map((row) => (
+              <tr key={row[0]}>
+                {row.map((x, i) => (
+                  <td key={i}>{typeof x === "number" ? fmt(x) : x}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="study-grid">
+          {[
+            "Tensão da sonda · V",
+            "Fase da sonda · °",
+            "Perdas resistivas · W",
+            "Resíduo nodal · A",
+          ].map((title, i) => (
+            <Plot
+              key={title}
+              title={title}
+              series={r.samples}
+              column={i + 1 + (i === 3 ? 1 : 0)}
+              cursor={Number(r.inputs.frequency)}
+              time="Frequência · Hz"
+            />
+          ))}
+        </div>
+      </>
+    );
+  },
+};
+const motor: Spec = {
+  title: "Motor CC com saturação",
+  blurb:
+    "Motor de ímã permanente em repouso, fluxo de armadura reversível e carga viscosa. Parâmetros ilustrativos. A energia útil é o trabalho entregue à carga.",
+  fields: [
+    ["voltage", "Tensão · V", 12],
+    ["resistance", "Resistência · Ω", 2],
+    ["leakage", "Indutância residual · H", 0.005],
+    ["magnetic", "Indutância magnética · H", 0.05],
+    ["knee", "Escala de saturação · A", 2],
+    ["constant", "Constante · N m/A", 0.1],
+    ["inertia", "Inércia · kg m²", 0.002],
+    ["friction", "Atrito · N m s", 0.001],
+    ["load", "Carga · N m s", 0.002],
+    ["duration", "Duração · s", 2],
+  ],
+  render: (d) => (
+    <>
+      <Readings r={d as LabResult} mode="motor" />
+      <div className="study-grid">
+        {[
+          "Corrente · A",
+          "Velocidade · rad/s",
+          "Torque · N m",
+          "Fluxo concatenado · Wb espira",
+          "Entrada acumulada · J",
+          "Perdas acumuladas · J",
+        ].map((title, i) => (
+          <Plot
+            key={title}
+            title={title}
+            column={i + 1}
+            series={d.samples}
+            color={i % 2 ? "#ffb000" : "#41d6e6"}
+          />
+        ))}
+      </div>
+    </>
+  ),
+};
+function VolumeView({ r }: { r: LabResult }) {
+  const [frame, set] = useState(1),
+    [cut, z] = useState(0.5),
+    [fraction, level] = useState(0.5);
+  const thermal = !!r.thermal,
+    frames = (r.thermal ?? r.magnetic)!,
+    v = frames[frame],
+    n = v.length,
+    k = Math.round(cut * (n - 1)),
+    row = r.samples[r.indices?.[frame] ?? frame];
+  const min = thermal ? Number(r.inputs.ambient) : 0,
+    peak = thermal ? row[1] : row[2],
+    iso = min + (peak - min) * fraction,
+    unit = thermal ? "K" : "T";
+  const matrix = v[0].map((_, j) => v.map((x) => x[j][k]));
+  return (
+    <>
+      <Readings r={r} mode={thermal ? "box" : "empic"} />
+      <div className="limits">
+        {thermal
+          ? "Seis faces à temperatura ambiente. Fonte central distribuída e perfil inicial senoidal."
+          : "Lado " +
+            fmt(r.length) +
+            " m · " +
+            (Math.abs(1 - r.omega / r.reference) > 0.03 ||
+            r.drift > 0.02 ||
+            r.error > 1e-8
+              ? "Refine a malha ou reduza o passo. Diagnóstico fora da tolerância."
+              : "Erro de frequência ≤ 3% e deriva ≤ 2%.")}{" "}
+        Tempo {fmt(row[0])} s
+      </div>
+      <Scrub index={frame} set={set} total={frames.length - 1} />
+      <div className="study-grid">
+        <div>
+          <h3>{thermal ? "Temperatura" : "Módulo de B"} · plano XY</h3>
+          <Heat matrix={matrix} unit={unit} peak={peak} min={min} x="X" y="Y" />
+          <label>
+            Plano Z · {k}
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step=".001"
+              value={cut}
+              onChange={(e) => z(e.target.valueAsNumber)}
+            />
+          </label>
+        </div>
+        <div>
+          <h3>
+            Superfície · {fmt(iso)} {unit}
+          </h3>
+          {peak > min ? (
+            <Isosurface
+              volume={v}
+              level={iso}
+              dimensions={
+                thermal
+                  ? [
+                      Number(r.inputs.length),
+                      Number(r.inputs.width),
+                      Number(r.inputs.height),
+                    ]
+                  : undefined
+              }
+            />
+          ) : (
+            <p>Campo uniforme</p>
+          )}
+          <label>
+            Nível relativo
+            <input
+              type="range"
+              min=".01"
+              max=".99"
+              step=".01"
+              value={fraction}
+              onChange={(e) => level(e.target.valueAsNumber)}
+            />
+          </label>
+        </div>
+        <Plot
+          series={r.samples}
+          cursor={row[0]}
+          column={1}
+          title={thermal ? "Pico térmico · K" : "Amplitude elétrica · V/m"}
+        />
+        <Plot
+          series={r.samples}
+          cursor={row[0]}
+          column={3}
+          color="#ffb000"
+          title={thermal ? "Calor removido · J" : "Energia média · J/m³"}
+        />
+      </div>
+    </>
+  );
+}
+const box: Spec = {
+  title: "Condução térmica tridimensional",
+  blurb:
+    "Bloco homogêneo. O perfil inicial tem pico no centro. A fonte térmica ocupa uma elipsoide central com semieixos de 18% de cada dimensão.",
+  fields: [
+    ["cells", "Intervalos por eixo", 16, [8, 12, 16, 24]],
+    ["length", "Lado X · m", 0.1],
+    ["width", "Lado Y · m", 0.08],
+    ["height", "Lado Z · m", 0.06],
+    ["conductivity", "Condutividade · W/(m K)", 100],
+    ["volumetric", "Capacidade · J/(m³ K)", 3e6],
+    ["ambient", "Faces · K", 300],
+    ["initial", "Excesso inicial · K", 20],
+    ["power", "Fonte · W", 0],
+    ["duration", "Duração · s", 10],
+  ],
+  render: (d) => <VolumeView r={d as LabResult} />,
+};
+const empic: Spec = {
+  title: "PIC eletromagnético 3D",
+  blurb:
+    "Modo transversal frio em caixa periódica, elétrons móveis e fundo positivo fixo. Campo inicial normalizado por mₑ c ωp/e. Sem colisões ou reações.",
+  fields: [
+    ["cells", "Células por eixo", 12, [8, 12, 16]],
+    ["wave", "Modo", "X", ["X", "XYZ"]],
+    ["density", "Densidade · m⁻³", 1e10],
+    ["ratio", "Número de onda · ck/ωp", 1],
+    ["amplitude", "Amplitude normalizada", 0.0001],
+    ["step", "Passo · ωp Δt", 0.05],
+  ],
+  render: (d) => <VolumeView r={d as LabResult} />,
+};
+type MaterialLoss = Data & { path: number; loss: number; points: number };
+const csda: Spec = {
+  title: "Perda de energia em materiais",
+  blurb:
+    "Modelo CSDA entre duas energias. Informe uma tabela de poder de frenagem mássico total em ordem crescente, com energia (MeV) e poder de frenagem (MeV cm²/g) separados por espaço em cada linha. Use ponto decimal.",
+  fields: [
+    ["material", "Material", ""],
+    ["particle", "Partícula", ""],
+    ["source", "Fonte e versão", ""],
+    ["upper", "Energia inicial · MeV", 1],
+    ["lower", "Energia final · MeV", 0.5],
+    ["values", "Tabela de frenagem", ""],
+  ],
+  render: (d) => {
+    const r = d as MaterialLoss;
+    return (
+      <>
+        <div className="metrics">
+          <div>
+            Percurso · g/cm²<b>{fmt(r.path, 6)}</b>
+          </div>
+          <div>
+            Energia perdida · MeV<b>{fmt(r.loss, 6)}</b>
+          </div>
+          <div>
+            Pontos tabelados<b>{r.points}</b>
+          </div>
+        </div>
+        <div className="limits">
+          {r.inputs.particle} · {r.inputs.material} · {r.inputs.source}. Dados
+          informados pelo usuário, sem validação experimental pelo A.R.K. O
+          percurso mássico não representa profundidade projetada. Sem
+          extrapolação ou flutuações.
+        </div>
+        <div className="study-grid">
+          <Plot
+            title="Energia · MeV"
+            column={1}
+            series={r.samples}
+            time="Percurso · g/cm²"
+          />
+          <Plot
+            title="Frenagem · MeV cm²/g"
+            column={2}
+            series={r.samples}
+            time="Percurso · g/cm²"
+            color="#ffb000"
+          />
+        </div>
+      </>
+    );
+  },
+};
 const specs: Record<string, Spec> = {
+  csda,
+  mesh,
+  motor,
+  box,
+  empic,
   ac,
   em,
   pic,
@@ -1278,6 +1629,10 @@ function indicators(mode: string, d: Data): Record<string, number | undefined> {
   const metrics: Record<string, number | undefined> = {
     "Tempo de cálculo · s": d.runtime_s,
   };
+  if (mode === "csda")
+    return { ...metrics, "Percurso · g/cm²": last[0], "Perda · MeV": last[3] };
+  if (["motor", "mesh", "box", "empic"].includes(mode))
+    return { ...metrics, ...measurements(d as LabResult, mode) };
   if (mode === "ac") {
     const r = d as AC;
     return {
@@ -1536,7 +1891,8 @@ export default function Studies({
               ? Number.isFinite(x)
               : typeof x === "string" &&
                 x.trim().length > 0 &&
-                x.length <= 300) &&
+                x.length <=
+                  (k === "values" ? 16000 : k === "netlist" ? 2400 : 300)) &&
             (!allowed || allowed.includes(x))
           );
         })
@@ -1714,9 +2070,23 @@ export default function Studies({
                 ? Object.keys(species ?? {})
                 : null);
             return (
-              <label key={k}>
+              <label
+                key={k}
+                className={
+                  k === "values" || k === "netlist" ? "netlist" : undefined
+                }
+              >
                 {label}
-                {choices ? (
+                {k === "values" || k === "netlist" ? (
+                  <textarea
+                    spellCheck={false}
+                    rows={8}
+                    required
+                    name={k}
+                    maxLength={k === "values" ? 16000 : 2400}
+                    defaultValue={draft?.[k] ?? result?.inputs[k] ?? v}
+                  />
+                ) : choices ? (
                   <select
                     name={k}
                     onChange={
@@ -1739,7 +2109,7 @@ export default function Studies({
                     aria-description={
                       varied ? "Valor substituído pela grade" : undefined
                     }
-                    type={k === "source" ? "text" : "number"}
+                    type={typeof v === "string" ? "text" : "number"}
                     step="any"
                     required
                     defaultValue={inputValue(

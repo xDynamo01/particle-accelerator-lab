@@ -3,11 +3,25 @@ import { test, expect } from "@playwright/test";
 test("estudos com nomes acessíveis, foco e teclado", async ({ page }) => {
   await page.goto("/");
   const mode = page.getByLabel("Ambiente", { exact: true });
-  for (const key of ["ensemble", "plasma", "energy", "concept", "sweep"]) {
+  for (const key of [
+    "ensemble",
+    "plasma",
+    "energy",
+    "concept",
+    "ac",
+    "em",
+    "pic",
+    "mesh",
+    "motor",
+    "box",
+    "empic",
+    "csda",
+    "sweep",
+  ]) {
     await mode.selectOption(key);
     const group = page.getByRole("group", { name: "Parâmetros do estudo" });
     await expect(group).toBeVisible();
-    const fields = group.locator("input,select");
+    const fields = group.locator("input,select,textarea");
     for (const field of await fields.all())
       await expect(field).toHaveAccessibleName(/\S/);
     await fields.first().focus();

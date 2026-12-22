@@ -1,0 +1,52 @@
+import { test, expect } from "@playwright/test";
+for (const [mode, model] of [
+  ["mesh", "phasor-mna/1"],
+  ["motor", "motor-flux/1"],
+  ["box", "box-heat/1"],
+  ["empic", "em-pic/1"],
+]) {
+  test("new study " + mode, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/");
+    await page.getByLabel("Ambiente", { exact: true }).selectOption(mode);
+    await page.getByText("Executar estudo").click();
+    await expect(page.getByText(model)).toBeVisible({
+      timeout: 40000,
+    });
+    const link = await page.getByText("Relatório").getAttribute("href");
+    expect((await page.request.get(link!)).ok()).toBeTruthy();
+    if (mode === "mesh") {
+      await expect(page.getByText("R2", { exact: true })).toBeVisible();
+      await page.getByLabel("Ramos do circuito").fill("R1 0 2 1");
+      await page.getByText("Executar estudo").click();
+      await expect(page.getByRole("alert")).toContainText("fonte", {
+        timeout: 15000,
+      });
+    }
+    if (mode === "box" || mode === "empic") {
+      await page.getByLabel("Quadro", { exact: true }).fill("4");
+      await expect(page.locator("canvas")).toHaveCount(2, { timeout: 15000 });
+      await page.getByLabel("Nível relativo").fill("0.35");
+      await page.waitForTimeout(750);
+      await page.screenshot({ path: ".release/" + mode + "130.png" });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("table requires provenance and integrates known data", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Ambiente", { exact: true }).selectOption("csda");
+  await page.getByLabel("Material", { exact: true }).fill("Teste");
+  await page.getByLabel("Partícula", { exact: true }).fill("Hipotética");
+  await page.getByLabel("Fonte e versão").fill("Teste matemático, constante");
+  await page.getByLabel("Tabela de frenagem").fill("0.1 2\n1 2");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("csda-table/1")).toBeVisible({ timeout: 20000 });
+  await expect(
+    page.locator(".metrics").getByText("0.25", { exact: true }),
+  ).toBeVisible();
+});

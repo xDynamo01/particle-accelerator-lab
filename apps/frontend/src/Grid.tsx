@@ -2,6 +2,29 @@ import { useState } from "react";
 import "./studies.css";
 import { task } from "./tasks";
 const modes = {
+  mesh: ["Rede CA", "−Perdas (W) · resíduo nodal (A).", "frequency", "span"],
+  motor: [
+    "Motor CC",
+    "Rendimento integrado · resíduo (J).",
+    "voltage",
+    "load",
+    "knee",
+    "resistance",
+  ],
+  box: [
+    "Condução 3D",
+    "−Pico (K) · resíduo (J).",
+    "power",
+    "duration",
+    "conductivity",
+  ],
+  empic: [
+    "PIC eletromagnético",
+    "−Erro relativo de frequência · deriva máxima de 2%.",
+    "ratio",
+    "density",
+    "step",
+  ],
   concept: [
     "A.R.K. conceitual",
     "Potência líquida inferior (W) · meia faixa (W). Exclui carga excessiva e campo insuficiente.",
@@ -113,9 +136,11 @@ export default function Grid() {
     [result, show] = useState<Result>(),
     [error, warn] = useState(""),
     [busy, lock] = useState(false);
+  const [verified, verify] = useState("");
   async function act(fn: () => Promise<void>) {
     lock(true);
     warn("");
+    verify("");
     show(undefined);
     try {
       await fn();
@@ -343,13 +368,49 @@ export default function Grid() {
           <button
             onClick={() =>
               download(
-                { inputs: result.inputs, samples: result.samples },
+                {
+                  inputs: result.id
+                    ? result.inputs
+                    : { ...result.inputs, parts: 1, part: 1 },
+                  samples: result.samples,
+                },
                 result.id ? "parte-" + result.inputs.part : "classificacao",
               )
             }
           >
             Salvar resultado JSON
           </button>
+          {!result.id && (
+            <>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  lock(true);
+                  verify("Recalculando…");
+                  try {
+                    const local = await task("grid", {
+                      ...result.inputs,
+                      parts: 1,
+                      part: 1,
+                    });
+                    verify(
+                      JSON.stringify(local.samples) ===
+                        JSON.stringify(result.samples)
+                        ? "Todos os pontos coincidem com o cálculo local."
+                        : "Há diferenças em relação ao cálculo local. Confira as partes.",
+                    );
+                  } catch (e) {
+                    verify(String(e));
+                  } finally {
+                    lock(false);
+                  }
+                }}
+              >
+                Conferir por recálculo local
+              </button>
+              <p role="status">{verified}</p>
+            </>
+          )}
           {result.id &&
             ["csv", "h5", "md"].map((fmt) => (
               <a

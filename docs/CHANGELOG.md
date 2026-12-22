@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.3.0
+
+Novos estudos de circuitos de múltiplas malhas, motor com saturação, condução em bloco, PIC eletromagnético e perda contínua com tabela declarada. O detector usa voo analítico em campos uniformes. Projetos preservam os metadados dos HDF5 importados e aceitam reproduzir entradas reconhecidas. A classificação global aceita recálculo local. O painel reúne 60 comparações numéricas.
+
 ## 1.2.0
 
 Estudos RLC com condução 1D e onda eletromagnética linear. PIC com cargas positivas móveis, pares elásticos, reflexão com campos, recuperação por espécie e por malha, importação de camadas HDF5 e execução cooperativa de grades. A validação inclui três fluxos Firefox e doze comparações novas.

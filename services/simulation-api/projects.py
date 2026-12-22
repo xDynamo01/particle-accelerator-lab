@@ -25,7 +25,15 @@ table = Table(
 )
 
 
-LAYERS = {"potential": 4, "phase": 3, "density": 3, "field": 2, "ac": 2}
+LAYERS = {
+    "thermal": 4,
+    "magnetic": 4,
+    "potential": 4,
+    "phase": 3,
+    "density": 3,
+    "field": 2,
+    "ac": 2,
+}
 
 
 class Entry(BaseModel):
@@ -43,6 +51,11 @@ class Entry(BaseModel):
         "pic",
         "ac",
         "em",
+        "mesh",
+        "motor",
+        "box",
+        "empic",
+        "csda",
     ]
     payload: dict
 
@@ -68,7 +81,17 @@ class Entry(BaseModel):
             if (
                 not isinstance(volumes, dict)
                 or not volumes.keys() <= LAYERS.keys()
-                or sum(k in volumes for k in ("density", "potential", "phase", "ac"))
+                or sum(
+                    k in volumes
+                    for k in (
+                        "density",
+                        "potential",
+                        "phase",
+                        "ac",
+                        "thermal",
+                        "magnetic",
+                    )
+                )
                 > 1
             ):
                 raise ValueError("Camadas desconhecidas")
@@ -242,6 +265,9 @@ def decode(data: bytes) -> list:
             data = json.loads(meta[()])
             if not isinstance(data, dict):
                 raise TypeError
+            json.dumps(data, allow_nan=False)
+            entries[-1]["payload"]["metadata"] = data
+            entries[-1]["payload"]["format"] = fmt
             if (
                 fmt == "ark-runs/1"
                 and isinstance(data.get("experiment"), dict)
@@ -255,6 +281,11 @@ def decode(data: bytes) -> list:
             elif data.get("mode") in (
                 "ac",
                 "em",
+                "mesh",
+                "motor",
+                "box",
+                "empic",
+                "csda",
                 "pic",
                 "plasma",
                 "ensemble",

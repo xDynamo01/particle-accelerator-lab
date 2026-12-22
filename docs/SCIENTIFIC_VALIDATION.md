@@ -24,3 +24,7 @@ Na rede de dois nós de 100 J/K a 300 K, uma carga de 2 Ω a 10 V fornece 50 W. 
 
 ## 1.2.0
 Execute uv run python benchmarks/advanced.py para gerar ADVANCED.md. Há doze comparações adicionais. A frequência do modo transversal é medida na trajetória para três números de onda, com redução do erro em três tamanhos de passo verificada por test_waves.py. No PIC com cargas móveis, 12 células por eixo deram deriva entre 2,4% e 2,6% no modo X. As 16 células reduziram a deriva a menos de 1,6% nos dois casos e o erro de frequência caiu. Os testes mantêm o limite de 2% para a deriva na grade fina. O teste térmico compara todo o perfil estacionário à solução parabólica e confere a potência média das amostras senoidais. test_ensemble.py verifica momento, energia, trabalho e repetibilidade após retorno do ponto de recuperação.
+
+
+## Versão 1.3.0
+MULTIPHYSICS.md apresenta 12 comparações adicionais de tensão, potência, velocidade, energia, temperatura, frequência e lei de Gauss. O refinamento de 8 para 16 intervalos reduz por fator maior que 3,8 o erro central da difusão sem fonte. No PIC eletromagnético verificamos a redução do erro de frequência nas grades 8, 12 e 16 por eixo nos modos X e XYZ. O retorno do estado intermediário deve reproduzir as amostras e os volumes. O detector é verificado contra movimento circular e retorno sob aceleração constante. O modelo de perda é verificado com funções constante e linear, cujas integrais são conhecidas. Essa verificação não atribui propriedades experimentais a um material.
