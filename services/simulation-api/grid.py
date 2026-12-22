@@ -55,14 +55,14 @@ solvers = {
     "network": coupled.simulate,
 }
 axes = {
-    "composite": ["power", "film", "kb"],
+    "composite": ["power", "film", "kb", "kc", "contact"],
     "relay": ["amplitude", "coercivity"],
     "pair": ["ratio", "electron", "ion"],
     "transient": ["duration", "scale"],
     "mesh": ["frequency", "span"],
-    "motor": ["voltage", "load", "knee", "resistance"],
+    "motor": ["voltage", "load", "knee", "resistance", "memory", "threshold"],
     "box": ["power", "duration", "conductivity"],
-    "empic": ["ratio", "density", "step"],
+    "empic": ["ratio", "density", "step", "spread"],
     "ac": ["frequency", "resistance", "permeability", "capacitance"],
     "em": ["ratio", "density", "step"],
     "energy": ["power", "conductance", "efficiency", "mass"],

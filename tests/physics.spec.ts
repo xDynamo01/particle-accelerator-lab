@@ -48,6 +48,13 @@ test("copy explicit RLC components from assembly", async ({ page }) => {
   await expect(page.getByLabel("Frequência · Hz", { exact: true })).toHaveValue(
     "78",
   );
+  await page.getByLabel("Ambiente", { exact: true }).selectOption("mesh");
+  await page.getByText("Gerar série CA da bancada").click();
+  await expect(page.getByLabel("Ramos do circuito")).toHaveValue(
+    /^V1 1 0 10\n/,
+  );
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("phasor-mna/1")).toBeVisible({ timeout: 25000 });
 });
 
 test("retomar quadro A/B importado", async ({ page }) => {

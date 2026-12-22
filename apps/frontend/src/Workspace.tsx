@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useScene, parse } from "./model";
 import { useLab, loadExperiment, saveExperiment } from "./Lab";
 import { task } from "./tasks";
-import { Heat, Plot } from "./Studies";
+import { Heat, Plot, Branch } from "./Studies";
 import multiphysics from "../../../docs/MULTIPHYSICS.md?raw";
 import advanced from "../../../docs/ADVANCED.md?raw";
 import boris from "../../../docs/BENCHMARKS.md?raw";
@@ -245,10 +245,15 @@ function Layers({
   resume,
 }: {
   entry: Entry;
-  resume: (payload: Entry["payload"]) => void;
+  resume: (mode: string, payload: Entry["payload"]) => void;
 }) {
   const metadata = entry.payload.metadata as
-    { mode?: string; inputs?: Record<string, unknown> } | undefined;
+    | {
+        mode?: string;
+        indices?: number[];
+        inputs?: Record<string, string | number>;
+      }
+    | undefined;
   const [i, frame] = useState(0),
     [z, plane] = useState(0);
   const layers = entry.payload.volumes as
@@ -262,6 +267,19 @@ function Layers({
         ac?: number[][];
       }
     | undefined;
+  if (
+    metadata?.mode &&
+    metadata.inputs &&
+    ["motor", "pair", "transient"].includes(metadata.mode)
+  )
+    return (
+      <Branch
+        mode={metadata.mode}
+        rows={entry.payload.samples as number[][]}
+        inputs={metadata.inputs}
+        resume={(data) => resume(metadata.mode!, data)}
+      />
+    );
   if (!layers) return null;
   if (layers.ac)
     return (
@@ -304,16 +322,33 @@ function Layers({
         />
       </label>
       {volume &&
-        layers.thermal &&
-        metadata?.mode === "composite" &&
+        (layers.thermal || layers.magnetic) &&
+        metadata?.mode &&
+        ["composite", "box", "empic"].includes(metadata.mode) &&
         metadata.inputs &&
-        volume.length <= 8 && (
+        volume.length <= 25 &&
+        volume.flat(2).length <= 15625 && (
           <button
             onClick={() =>
-              resume({ ...metadata.inputs, initial: volume.flat(2).join(" ") })
+              resume(metadata.mode!, {
+                ...metadata.inputs,
+                ...(metadata.mode === "empic"
+                  ? {
+                      offset:
+                        Number(metadata.inputs?.offset ?? 0) +
+                        (metadata.indices?.[step] ?? step),
+                    }
+                  : {
+                      [metadata.mode === "box" ? "frame" : "initial"]: volume
+                        .flat(2)
+                        .join(" "),
+                    }),
+              })
             }
           >
-            Retomar quadro térmico
+            {metadata.mode === "empic"
+              ? "Reconstruir até este quadro"
+              : "Retomar quadro térmico"}
           </button>
         )}
       {volume && (
@@ -398,16 +433,26 @@ function Replay({ entry }: { entry: Entry }) {
             }
           : meta!.inputs;
       const result = await task(mode, payload);
+      const originalColumns = entry.payload.columns as string[];
+      const legacy =
+        mode === "transient" &&
+        originalColumns.length === 4 &&
+        originalColumns.every((c, i) => result.columns[i] === c) &&
+        result.columns.length > 4;
+      const compared = legacy
+        ? result.samples.map((row: number[]) => row.slice(0, 4))
+        : result.samples;
       const same =
-        JSON.stringify(result.samples) ===
-          JSON.stringify(entry.payload.samples) &&
+        JSON.stringify(compared) === JSON.stringify(entry.payload.samples) &&
         Object.entries(entry.payload.volumes ?? {}).every(
           ([key, value]) =>
             JSON.stringify(result[key]) === JSON.stringify(value),
         );
       notify(
         (same
-          ? "Amostras e camadas coincidem"
+          ? legacy
+            ? "As quatro colunas originais coincidem. A nova execução inclui as tensões nodais."
+            : "Amostras e camadas coincidem"
           : "Foram encontradas diferenças") +
           " · nova execução " +
           result.id.slice(0, 8),
@@ -753,13 +798,14 @@ function Projects({ open }: { open: (s: string) => void }) {
             <>
               <Replay key={project.entries.indexOf(series)} entry={series} />
               <Layers
+                key={project.entries.indexOf(series)}
                 entry={series}
-                resume={(payload) => {
+                resume={(mode, payload) => {
                   localStorage.setItem(
-                    "ark.study.inputs.composite",
+                    "ark.study.inputs." + mode,
                     JSON.stringify(payload),
                   );
-                  open("composite");
+                  open(mode);
                 }}
               />
               <select

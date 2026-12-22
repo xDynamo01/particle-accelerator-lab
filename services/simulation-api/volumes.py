@@ -9,6 +9,7 @@ from scipy.fft import dstn
 
 
 class Box(BaseModel):
+    frame: str = Field(default="profile", max_length=400000)
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     cells: Literal[8, 12, 16, 24] = 16
     length: float = Field(default=0.1, ge=0.001, le=1)
@@ -42,6 +43,11 @@ def heat(d: Box) -> dict:
         return dstn(a, type=1, norm="ortho")
 
     start = d.initial * np.prod(np.sin(np.pi * coords / n), axis=0)
+    if d.frame != "profile":
+        values = np.array([float(v) for v in d.frame.split()])
+        if values.size != (n + 1) ** 3 or not np.all((values > 0) & (values <= 5000)):
+            raise ValueError("Quadro incompatível com o bloco.")
+        start = values.reshape((n + 1,) * 3)[1:-1, 1:-1, 1:-1] - d.ambient
     mode = transform(start)
     source = transform(mask * (d.power / (mask.sum() * cap)))
 
@@ -87,6 +93,8 @@ def heat(d: Box) -> dict:
 
 
 class Pulse(BaseModel):
+    offset: int = Field(default=0, ge=0, le=1200)
+    spread: float = Field(default=0, ge=0, le=0.003)
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     cells: Literal[8, 12, 16] = 12
     density: float = Field(default=1e10, ge=1e6, le=1e14)
@@ -141,14 +149,25 @@ def em_pic(d: Pulse, snapshot=None) -> dict:
         return np.einsum("ij,ijk->ik", w, field.reshape(-1, 3)[ids])
 
     def deposit(ids, w):
-        return np.bincount(ids.ravel(), weights=w.ravel(), minlength=n**3).reshape(
-            shape
+        return (
+            np.bincount(ids.ravel(), weights=w.ravel(), minlength=n**3).reshape(shape)
+            / streams
         )
 
     x = (grid + 0.5) * h
     ef = d.amplitude * basis.reshape((*shape, 3))
     bf = np.zeros_like(ef)
     v = np.zeros_like(x)
+    streams = 1
+    if d.spread:
+        # Six equal beams per cell, zero mean and prescribed component variance.
+        streams = 6
+        x = np.tile(x, (streams, 1))
+        v = (
+            np.repeat(np.vstack([np.eye(3), -np.eye(3)]), n**3, axis=0)
+            * np.sqrt(3)
+            * d.spread
+        )
     steps = int(np.ceil(15 / (dt * np.sqrt(1 + q * q))))
     keep = np.linspace(0, steps, 17, dtype=int)
     samples = []
@@ -158,7 +177,7 @@ def em_pic(d: Pulse, snapshot=None) -> dict:
         sx, sv, se, sb, samples, frames = state
         x, v, ef, bf = map(np.array, (sx, sv, se, sb))
     ids, w = weights(x)
-    for i in range(len(samples), steps + 1):
+    for i in range(d.offset + len(samples) if state else 0, d.offset + steps + 1):
         if i:
             # Faraday half step. Centered Boris rotation for electrons.
             ek = fft(ef)
@@ -192,6 +211,9 @@ def em_pic(d: Pulse, snapshot=None) -> dict:
             )
         else:
             gauss = 0.0
+        if i < d.offset:
+            continue
+        i -= d.offset
         signal = 2 * np.sum(ef.reshape(-1, 3) * basis) / n**3
         energy = (
             0.5
@@ -200,7 +222,8 @@ def em_pic(d: Pulse, snapshot=None) -> dict:
             * c
             * c
             * np.mean(
-                np.sum(ef**2 + bf**2, axis=-1) + np.sum(v * v, axis=1).reshape(shape)
+                np.sum(ef**2 + bf**2, axis=-1)
+                + np.sum(v * v, axis=1).reshape((streams, *shape)).mean(axis=0)
             )
         )
         samples.append(
@@ -225,7 +248,8 @@ def em_pic(d: Pulse, snapshot=None) -> dict:
     if len(times) < 2:
         raise ValueError("Frequência não resolvida.")
     return {
-        "model": "em-pic/1",
+        "model": "em-pic/1" if not d.spread else "em-beams/1",
+        "streams": streams,
         "samples": samples,
         "columns": ["t_s", "E_mode_V_m", "peak_B_T", "energy_J_m3", "gauss_normalized"],
         "magnetic": frames,

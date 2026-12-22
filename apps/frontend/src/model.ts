@@ -395,3 +395,39 @@ export const useScene = create<Store>((set) => ({
         : s,
     ),
 }));
+
+// Explicit series convention, no assumption of electrical contact from visual overlap.
+export function seriesNetlist(parts: Part[]) {
+  const visible = parts.filter((p) => !p.hidden);
+  const sources = visible.filter((p) => p.kind === "ac");
+  const passive = visible
+    .filter((p) => ["resistor", "capacitor", "inductor"].includes(p.kind))
+    .sort((a, b) => a.p[0] - b.p[0]);
+  if (sources.length !== 1 || !passive.length || passive.length > 63)
+    throw Error("Mostre uma fonte CA e entre 1 e 63 componentes R, L ou C.");
+  const source = { ...acParameters.ac, ...sources[0].circuit };
+  const lines = passive.map((p, i) => {
+    const inductance = { ...acParameters.inductor, ...p.circuit };
+    const value =
+      p.kind === "resistor"
+        ? p.node?.resistance
+        : p.kind === "capacitor"
+          ? { ...acParameters.capacitor, ...p.circuit }.capacitance
+          : inductance.inductance * inductance.permeability;
+    if (!value || value < 1e-12 || value > 1e9)
+      throw Error("Revise os valores dos componentes passivos.");
+    const name =
+      p.kind === "resistor" ? "R" : p.kind === "capacitor" ? "C" : "L";
+    return [
+      name + (i + 1),
+      i + 1,
+      i + 1 === passive.length ? 0 : i + 2,
+      value,
+    ].join(" ");
+  });
+  return {
+    frequency: source.frequency,
+    probe: passive.length,
+    netlist: ["V1 1 0 " + source.rms, ...lines].join("\n"),
+  };
+}

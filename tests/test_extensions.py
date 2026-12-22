@@ -35,7 +35,7 @@ def test_contact():
     assert d.ca * (a - 310) == pytest.approx(d.cb * (300 - b))
 
 
-@pytest.mark.parametrize("mask", ["........", "ABABABABABAB", "AC......", "BBBBBBBB"])
+@pytest.mark.parametrize("mask", ["........", "ABABABABABAB", "AX......", "BBBBBBBB"])
 def test_invalid_mesh(mask):
     with pytest.raises(ValueError):
         ex.composite(ex.Composite(mask=mask))

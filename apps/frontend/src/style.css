@@ -248,6 +248,10 @@ article {
   background: radial-gradient(ellipse at 52% 40%, #1c334b, #0a1320 78%);
 }
 .hint {
+  color: #cbdceb;
+  background: #091524;
+  padding: 4px 8px;
+  max-width: calc(100% - 32px);
   position: absolute;
   bottom: 14px;
   left: 16px;

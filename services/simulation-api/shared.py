@@ -85,9 +85,9 @@ def participate(path: Path, execute, password=""):
         if len(password) < 12:
             raise ValueError("Use uma senha de grupo com pelo menos 12 caracteres.")
         key = hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), ("ARK-1.4.0-" + signature).encode(), 600000
+            "sha256", password.encode(), ("ARK-1.5.0-" + signature).encode(), 600000
         )
-    folder = path.parent / ("ARK-1.4.0-" + ("grupo-" if key else "") + signature)
+    folder = path.parent / ("ARK-1.5.0-" + ("grupo-" if key else "") + signature)
     folder.mkdir(exist_ok=True)
     if folder.resolve().parent != path.parent.resolve():
         raise ValueError("Pasta de resultados redirecionada.")

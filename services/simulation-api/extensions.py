@@ -9,9 +9,12 @@ from scipy.special import ndtri
 
 
 class Composite(Strict):
-    mask: str = Field(default="AAABBB" * 36, min_length=8, max_length=1200)
-    initial: str = Field(default="uniform", max_length=16000)
+    mask: str = Field(default="AAABBB" * 36, min_length=8, max_length=5000)
+    initial: str = Field(default="uniform", max_length=110000)
     pitch: float = Field(default=0.01, ge=0.0001, le=100)
+    kc: float = Field(default=5, ge=0.01, le=1000)
+    cc: float = Field(default=1.5e6, ge=1000, le=1e8)
+    contact: float = Field(default=0, ge=0, le=10)
     ka: float = Field(default=10, ge=0.01, le=1000)
     kb: float = Field(default=1, ge=0.01, le=1000)
     ca: float = Field(default=2e6, ge=1000, le=1e8)
@@ -27,12 +30,12 @@ def composite(d: Composite):
     n = round(len(mask) ** (1 / 3))
     if (
         n**3 != len(mask)
-        or not 2 <= n <= 8
-        or set(mask) - set("AB.")
-        or not set(mask) & set("AB")
+        or not 2 <= n <= 16
+        or set(mask) - set("ABC.")
+        or not set(mask) & set("ABC")
     ):
         raise ValueError(
-            "Use um cubo de lado 2 a 8, com A, B ou ponto e ao menos um sólido."
+            "Use um cubo de lado 2 a 16, com A, B, C ou ponto e ao menos um sólido."
         )
     # Text is x-fastest. HDF5 frame axes are x,y,z.
     labels = np.array(list(mask)).reshape((n,) * 3).T
@@ -42,8 +45,9 @@ def composite(d: Composite):
         raise ValueError("Potência positiva exige ao menos uma célula A.")
     index = np.full(active.shape, -1)
     index[active] = np.arange(len(a))
-    k = np.where(a, d.ka, d.kb)
-    cap = np.where(a, d.ca, d.cb) * d.pitch**3
+    groups = labels[active]
+    k = np.where(groups == "C", d.kc, np.where(a, d.ka, d.kb))
+    cap = np.where(groups == "C", d.cc, np.where(a, d.ca, d.cb)) * d.pitch**3
     power = a * d.power / max(1, a.sum())
     sink = np.zeros(len(a))
     lap = sparse.lil_matrix((len(a), len(a)))
@@ -54,7 +58,8 @@ def composite(d: Composite):
             if j < 0:
                 sink[i] += d.film * d.pitch**2 / (1 + d.film * d.pitch / (2 * k[i]))
             else:
-                g = 2 * d.pitch / (1 / k[i] + 1 / k[j])
+                interface = d.contact if groups[i] != groups[j] else 0.0
+                g = 2 * d.pitch / (1 / k[i] + 1 / k[j] + 2 * interface / d.pitch)
                 lap[i, i] += g
                 lap[i, j] = -g
     field = np.full(active.shape, float(d.ambient))
@@ -137,6 +142,7 @@ def relay(d: Relay):
 
 
 class Transient(Strict):
+    state: str = Field(default="zero", max_length=600)
     netlist: str = Field(
         default="V1 1 0 1\nR1 1 2 1000\nC1 2 0 1e-6\nD1 2 0 1e-12", max_length=2400
     )
@@ -179,6 +185,11 @@ def transient(d: Transient):
                 diodes.append((branch, v))
     matrix += history
     x = np.zeros(size)
+    if d.state != "zero":
+        raw = np.array([float(v) for v in d.state.split()])
+        if len(raw) != len(nodes) or not np.all(abs(raw) <= 1e9):
+            raise ValueError("Informe uma tensão por nó livre em ordem crescente.")
+        x[: len(nodes)] = raw
     samples = []
     for i in range(1, d.steps + 1):
         target = rhs + history @ x
@@ -206,17 +217,25 @@ def transient(d: Transient):
         else:
             raise ValueError("Sem convergência de Newton. Revise a rede e o passo.")
         samples.append(
-            [i * dt, x[nodes.index(d.probe)], total, max(abs(residual[: len(nodes)]))]
+            [
+                i * dt,
+                x[nodes.index(d.probe)],
+                total,
+                max(abs(residual[: len(nodes)])),
+                *x[: len(nodes)],
+            ]
         )
     return {
         "model": "rc-diode/1",
         "samples": samples,
-        "columns": ["t_s", "probe_V", "sum_abs_diode_A", "kcl_A"],
+        "columns": ["t_s", "probe_V", "sum_abs_diode_A", "kcl_A"]
+        + [f"node_{node}_V" for node in nodes],
         "error": max(r[3] for r in samples),
     }
 
 
 class Pair(Strict):
+    offset: int = Field(default=0, ge=0, le=10000)
     ratio: float = Field(default=25, ge=1, le=1e5)
     electron: float = Field(default=0.05, ge=0, le=0.3)
     ion: float = Field(default=0.01, ge=0, le=0.3)
@@ -259,16 +278,18 @@ def pair(d: Pair):
 
     acceleration, field = forces()
     samples = []
-    for i in range(d.steps + 1):
+    for i in range(d.steps + d.offset + 1):
         if i:
             v += d.step * 0.5 * acceleration
             x = (x + d.step * v) % (2 * np.pi)
             acceleration, field = forces()
             v += d.step * 0.5 * acceleration
+        if i < d.offset:
+            continue
         ke, ki = 0.5 * np.mean(v * v, axis=1) * [1, d.ratio]
         samples.append(
             [
-                i * d.step,
+                (i - d.offset) * d.step,
                 -2 * np.fft.rfft(field)[1].imag / n,
                 ke,
                 ki,

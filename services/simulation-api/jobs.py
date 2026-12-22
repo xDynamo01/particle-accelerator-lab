@@ -160,7 +160,7 @@ def run(job, data):
                 inputs = data.model_dump(exclude={"experiment"})
                 if "method" not in data.model_fields_set:
                     inputs.pop("method")
-                archive.save(inputs, data.experiment, output_data, "1.4.0", identifier)
+                archive.save(inputs, data.experiment, output_data, "1.5.0", identifier)
             elif mode == "refine":
                 archive.convergence(data.key, output_data)
                 identifier = data.key

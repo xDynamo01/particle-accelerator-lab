@@ -97,3 +97,17 @@ O banco de 41 relés usa pesos iguais, limiares simétricos uniformes entre 0,5 
 
 ### PIC periódico com duas espécies
 Na coordenada kx de período 2π e tempo ωpe t, o campo satisfaz ∂E/∂x = nᵢ − nₑ com densidades médias unitárias. As acelerações são −E e E/r, com r a razão de massas. Deposição e interpolação lineares, Poisson espectral sem modo médio e sem Nyquist par, avanço em dois meios impulsos separados por um deslocamento. Cada espécie parte de 32 quantis normais por célula ajustados à dispersão escolhida. O deslocamento senoidal perturba os elétrons. A inicialização discreta pode apresentar recorrência. O limite frio linear prevê frequência √(1 + 1/r). A energia soma as médias cinéticas por espécie e a média de E²/2. Ver [método PIC eletrostático](https://www.particleincell.com/2010/es-pic-method/).
+
+## 1.5.0
+
+### Condução e contatos
+Em uma face interna de área a², a condutância é a²/[a/(2k₁) + R″ + a/(2k₂)]. R″ é a resistência térmica por unidade de área expressa em m² K/W e só entra entre letras distintas. Há três pares independentes de condutividade e capacidade volumétrica, constantes. A conversão de cilindros mantém oito pontos de teste por célula. Arcos e toros usam a distância à linha central, a abertura angular e as rotações da cena. A prioridade de ocupação é A, B e C. A discretização pode alterar a conectividade. Compare resoluções antes de interpretar contatos. A máscara continua em ordem X rápida, as temperaturas exportadas em ordem Z rápida.
+
+### Motor com memória
+A hipótese didática acrescenta um fluxo z ao fluxo reversível. Com Lh positivo, g = i − z/Lh e dz/dt = Lh sign(g) max(|g| − Ic, 0)/τ. A tensão desse ramo reduz a tensão disponível para variar a corrente. A potência i dz/dt se divide na derivada de z²/(2Lh) e na dissipação g dz/dt, sempre não negativa. Abaixo do limiar o estado permanece fixo. O fluxo com memória contribui diretamente para o balanço e para a força contraeletromotriz da armadura. O torque segue proporcional à corrente. O modelo é uma hipótese escalar regularizada inspirada em [operadores de histerese magnética](https://www.diva-portal.org/smash/get/diva2%3A320714/FULLTEXT01.pdf#page=56). A opção Lh = 0 preserva o modelo reversível. O rendimento integrado usa a energia inicial mais a entrada elétrica líquida positiva no denominador.
+
+### PIC eletromagnético
+Com σ positivo, cada posição inicial recebe seis populações de mesmo peso com velocidades ±√3 σ em cada um dos três eixos. O primeiro momento é nulo e o segundo momento por eixo é σ². A carga, a corrente e a energia cinética são médias das populações. A inicialização é discreta e não representa uma Maxwelliana completa. O domínio segue periódico com fundo positivo imóvel. O cálculo para se alguma velocidade atingir 0,01 c. A frequência √(1+q²) é uma comparação com o limite frio. Consulte DISPERSION.md para o refinamento e [notas do IPP sobre PIC](https://www.ipp.mpg.de/1525287/Chacon.pdf#page=4) para o contexto do método.
+
+### Retomada
+No bloco homogêneo o interior é propagado com a transformação seno e as faces voltam ao ambiente especificado. Na rede RC o vetor de tensões nodais define as tensões iniciais nos capacitores. Mantenha os identificadores dos nós. Para o motor, corrente, velocidade e fluxo z constituem o estado. Os contadores de trabalho e dissipação reiniciam. O balanço subtrai a energia armazenada no início do segmento. O PIC de duas espécies e o de seis feixes reconstroem os passos anteriores desde a inicialização determinística. Alterar parâmetros também altera a trajetória reconstruída.

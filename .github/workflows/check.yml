@@ -23,9 +23,49 @@ jobs:
       - run: uv run python benchmarks/landau.py
       - run: uv run python benchmarks/advanced.py
       - run: uv run python benchmarks/multiphysics.py
+      - run: uv run python benchmarks/dispersion.py
 
       - run: npm run build
       - run: npm run e2e
       - run: npm run e2e -- physics.spec.ts accessibility.spec.ts advanced.spec.ts --browser=firefox
       - run: ./apps/desktop/build.ps1 -ReuseWeb
       - run: ./apps/desktop/smoke.ps1
+      - run: npm install --prefix .release/a11y --ignore-scripts --no-audit axe-core@4.14.1
+      - run: ./apps/desktop/smoke.ps1 -Accessibility
+
+  partition-one:
+    runs-on: windows-latest
+    outputs:
+      fragment: ${{ steps.compute.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: compute
+        shell: pwsh
+        run: |
+          $fragment = uv run --locked --python 3.11 python benchmarks/partition.py 1
+          if ($LASTEXITCODE) { throw 'Partition 1 failed' }
+          "fragment=$fragment" >> $env:GITHUB_OUTPUT
+  partition-two:
+    runs-on: windows-latest
+    outputs:
+      fragment: ${{ steps.compute.outputs.fragment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: compute
+        shell: pwsh
+        run: |
+          $fragment = uv run --locked --python 3.11 python benchmarks/partition.py 2
+          if ($LASTEXITCODE) { throw 'Partition 2 failed' }
+          "fragment=$fragment" >> $env:GITHUB_OUTPUT
+  verify-partitions:
+    needs: [partition-one, partition-two]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked --python 3.11 python benchmarks/partition.py verify
+        env:
+          ARK_PART_1: ${{ needs.partition-one.outputs.fragment }}
+          ARK_PART_2: ${{ needs.partition-two.outputs.fragment }}

@@ -2,7 +2,15 @@ import { useState } from "react";
 import "./studies.css";
 import { task } from "./tasks";
 const modes = {
-  composite: ["Malha A/B", "−Pico (K) · resíduo (J).", "power", "film", "kb"],
+  composite: [
+    "Malha A/B/C",
+    "−Pico (K) · resíduo (J).",
+    "power",
+    "film",
+    "kb",
+    "kc",
+    "contact",
+  ],
   relay: [
     "Histerese",
     "−Perda (J/m³) · desvio final de M (A/m). Exige ciclo fechado.",
@@ -30,6 +38,8 @@ const modes = {
     "load",
     "knee",
     "resistance",
+    "memory",
+    "threshold",
   ],
   box: [
     "Condução 3D",
@@ -44,6 +54,7 @@ const modes = {
     "ratio",
     "density",
     "step",
+    "spread",
   ],
   concept: [
     "A.R.K. conceitual",

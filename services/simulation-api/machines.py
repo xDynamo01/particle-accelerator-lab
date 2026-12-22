@@ -23,7 +23,7 @@ class Mesh(Strict):
 
 
 def parse(text, *, transient=False):
-    kinds="RCVID" if transient else "RLCVI"
+    kinds = "RCVID" if transient else "RLCVI"
     parts = {}
     nodes = set()
     for line in text.splitlines():
@@ -152,6 +152,10 @@ def circuit(d: Mesh) -> dict:
 
 
 class Motor(Strict):
+    memory: float = Field(default=0, ge=0, le=1)
+    threshold: float = Field(default=0.2, ge=0, le=100)
+    relaxation: float = Field(default=0.01, ge=0.0001, le=10)
+    start: str = Field(default="rest", max_length=150)
     voltage: float = Field(default=12, ge=-100, le=100)
     resistance: float = Field(default=2, ge=0.1, le=100)
     leakage: float = Field(default=0.005, ge=0.001, le=1)
@@ -165,22 +169,47 @@ class Motor(Strict):
 
 
 def motor(d: Motor) -> dict:
+    initial = np.zeros(7 if d.memory else 5)
+    if d.start != "rest":
+        values = np.array([float(v) for v in d.start.split()])
+        if (
+            values.size != 3
+            or not np.all(abs(values) <= [1e4, 1e6, 1e4])
+            or (not d.memory and values[2])
+        ):
+            raise ValueError(
+                "Estado do motor incompatível. Use corrente, velocidade e fluxo de memória."
+            )
+        initial[:2] = values[:2]
+        if d.memory:
+            initial[5] = values[2]
+
     def rhs(t, y):
         i, w = y[:2]
         ld = d.leakage + d.magnetic * (1 - np.tanh(i / d.knee) ** 2)
+        rate = heat = 0.0
+        if d.memory:
+            gap = i - y[5] / d.memory
+            rate = (
+                d.memory
+                / d.relaxation
+                * np.sign(gap)
+                * max(abs(gap) - d.threshold, 0.0)
+            )
+            heat = gap * rate
         return [
-            (d.voltage - d.resistance * i - d.constant * w) / ld,
+            (d.voltage - d.resistance * i - d.constant * w - rate) / ld,
             (d.constant * i - (d.friction + d.load) * w) / d.inertia,
             d.voltage * i,
-            d.resistance * i**2 + d.friction * w**2,
+            d.resistance * i**2 + d.friction * w**2 + heat,
             d.load * w**2,
-        ]
+        ] + ([rate, heat] if d.memory else [])
 
     t = np.linspace(0, d.duration, 501)
     sol = solve_ivp(
         rhs,
         (0, d.duration),
-        np.zeros(5),
+        initial,
         method="Radau",
         rtol=1e-8,
         atol=1e-11,
@@ -188,7 +217,7 @@ def motor(d: Motor) -> dict:
     )
     if not sol.success:
         raise ValueError("Falha de integração.")
-    i, w, work, loss, useful = sol.y
+    i, w, work, loss, useful = sol.y[:5]
     u = i / d.knee
     flux = d.leakage * i + d.magnetic * d.knee * np.tanh(u)
     stored = (
@@ -196,9 +225,15 @@ def motor(d: Motor) -> dict:
         + d.magnetic * d.knee**2 * (u * np.tanh(u) - np.logaddexp(u, -u) + np.log(2))
         + 0.5 * d.inertia * w * w
     )
-    error = work - loss - useful - stored
+    extra = []
+    if d.memory:
+        z, hysteresis = sol.y[5:]
+        stored += 0.5 * z * z / d.memory
+        flux += z
+        extra = [z, hysteresis]
+    error = work - loss - useful - (stored - stored[0])
     return {
-        "model": "motor-flux/1",
+        "model": "motor-memory/1" if d.memory else "motor-flux/1",
         "columns": [
             "t_s",
             "current_A",
@@ -210,11 +245,14 @@ def motor(d: Motor) -> dict:
             "shaft_J",
             "stored_J",
             "balance_J",
-        ],
+        ]
+        + (["memory_Wb_turn", "hysteresis_J"] if d.memory else []),
         "samples": np.column_stack(
-            (t, i, w, d.constant * i, flux, work, loss, useful, stored, error)
+            (t, i, w, d.constant * i, flux, work, loss, useful, stored, error, *extra)
         ).tolist(),
         "error": float(max(abs(error))),
         "output": float(useful[-1]),
-        "efficiency": float(useful[-1] / work[-1]) if work[-1] else 0.0,
+        "efficiency": float(useful[-1] / (max(0.0, work[-1]) + stored[0]))
+        if work[-1] > 0 or stored[0]
+        else 0.0,
     }

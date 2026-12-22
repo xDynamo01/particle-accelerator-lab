@@ -31,8 +31,15 @@ it("rotates the cylindrical mask by 90 degrees", () => {
 it("prioritizes A and reports unresolved pieces", () => {
   const coil = make("coil", 0),
     tube = make("tube", 0);
-  const mixed = voxelize([tube, coil, make("arc", 2)]);
+  const mixed = voxelize([tube, coil, make("helix", 2)]);
   expect(mixed.mask).not.toMatch(/B/);
   expect(mixed.skipped).toBe(2);
-  expect(() => voxelize([make("torus", 0)])).toThrow();
+  expect(() => voxelize([make("helix", 0)])).toThrow();
+});
+
+it("rasterizes curved chambers with a void in the center", () => {
+  const shape = voxelize([make("torus", 0)], 16).mask.replaceAll("\n", "");
+  expect(shape.length).toBe(4096);
+  expect(shape).toContain("C");
+  expect(shape[8 * 256 + 8 * 16 + 8]).toBe(".");
 });

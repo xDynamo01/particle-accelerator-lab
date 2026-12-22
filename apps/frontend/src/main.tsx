@@ -149,7 +149,7 @@ function App() {
       <Playback />
       <header>
         <Orbit size={29} color="#41d6e6" />
-        <strong>A.R.K.</strong>
+        <strong>Particle Accelerator Lab</strong>
         <span>Research Studio</span>
         <i />
         <select
@@ -169,7 +169,7 @@ function App() {
           <option value="concept">A.R.K. conceitual</option>
           <option value="grid">Grades de parâmetros</option>
           <option value="ac">Circuito CA e calor</option>
-          <option value="composite">Malha térmica A/B</option>
+          <option value="composite">Malha térmica A/B/C</option>
           <option value="relay">Histerese escalar</option>
           <option value="transient">Transiente com diodos</option>
           <option value="pair">PIC de duas espécies</option>

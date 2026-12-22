@@ -68,3 +68,14 @@ POST /api/v1/jobs/{mode} aceita composite, transient, relay e pair. O corpo {} u
 - relay aceita amplitude, coercivity, saturation, bias e cycles. Grade em amplitude ou coercivity.
 - pair aceita ratio, electron, ion, amplitude, step, steps e cells. Grade em ratio, electron ou ion.
 - A senha da grade pertence ao controlador desktop. O navegador e a API de união manual não autenticam o grupo.
+
+## 1.5.0
+
+As rotas continuam as mesmas. Os novos campos possuem padrões para entradas anteriores.
+
+- composite aceita letras A, B, C e ponto, lado de 2 a 16. kc e cc definem o material C. contact define a resistência superficial entre materiais diferentes. initial admite até 110000 caracteres.
+- box.frame aceita profile ou (cells + 1)³ valores em K separados por espaço, com Z variando mais rápido. Máximo de 400000 caracteres.
+- motor.memory, threshold e relaxation representam Lh, Ic e τ. motor.start é rest ou três valores em A, rad/s e Wb espira. O modelo motor-memory/1 adiciona memory_Wb_turn e hysteresis_J ao fim da série.
+- transient.state aceita zero ou tensões dos nós livres em ordem crescente. A série conserva as quatro colunas originais e acrescenta node_N_V para cada nó livre. O formato anterior não permite retomar as tensões.
+- empic.spread vai de 0 a 0,003 em unidades de c por eixo. offset indica quantos passos anteriores devem ser reconstruídos em empic (até 1200) e pair (até 10000). O contador de tempo exibido inicia em zero. O modelo com dispersão é em-beams/1.
+- As grades de composite aceitam kc e contact. motor admite memory e threshold. empic admite spread.

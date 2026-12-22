@@ -20,7 +20,13 @@ import {
 } from "recharts";
 import { useLab } from "./Lab";
 import "./studies.css";
-import { make, seriesCircuit, useScene, type Part } from "./model";
+import {
+  make,
+  seriesNetlist,
+  seriesCircuit,
+  useScene,
+  type Part,
+} from "./model";
 type Option = string | number;
 type Input = Record<string, Option>;
 type Field = [string, string, Option, Option[]?];
@@ -1275,6 +1281,7 @@ function measurements(r: LabResult, mode: string): Record<string, number> {
     return {
       "Rotação final · rad/s": r.samples.at(-1)![2],
       "Trabalho útil · J": r.output,
+      ...(last.length > 11 ? { "Histerese · J": last[11] } : {}),
       "Rendimento · %": r.efficiency * 100,
       "Resíduo · J": r.error,
     };
@@ -1286,7 +1293,7 @@ function measurements(r: LabResult, mode: string): Record<string, number> {
     };
   return {
     "ω/ωp medido": r.omega,
-    Referência: r.reference,
+    "Referência fria": r.reference,
     "Erro relativo · %": 100 * Math.abs(1 - r.omega / r.reference),
     "Deriva · %": 100 * r.drift,
     "Resíduo de Gauss": r.error,
@@ -1373,13 +1380,17 @@ const mesh: Spec = {
 const motor: Spec = {
   title: "Motor CC com saturação",
   blurb:
-    "Motor de ímã permanente em repouso, fluxo de armadura reversível e carga viscosa. Parâmetros ilustrativos. A energia útil é o trabalho entregue à carga.",
+    "Exemplo com saturação e carga viscosa. Ative a histerese com indutância de memória positiva. O rendimento considera a energia inicial e a entrada elétrica líquida positiva.",
   fields: [
     ["voltage", "Tensão · V", 12],
     ["resistance", "Resistência · Ω", 2],
     ["leakage", "Indutância residual · H", 0.005],
     ["magnetic", "Indutância magnética · H", 0.05],
     ["knee", "Escala de saturação · A", 2],
+    ["memory", "Indutância de memória · H", 0],
+    ["threshold", "Limiar · A", 0.2],
+    ["relaxation", "Relaxação · s", 0.01],
+    ["start", "Estado · rest ou A, rad/s e Wb separados por espaços", "rest"],
     ["constant", "Constante · N m/A", 0.1],
     ["inertia", "Inércia · kg m²", 0.002],
     ["friction", "Atrito · N m s", 0.001],
@@ -1427,11 +1438,14 @@ function VolumeView({
     n = v.length,
     k = Math.round(cut * (n - 1)),
     row = r.samples[r.indices?.[frame] ?? frame];
-  const min = ab
-      ? Math.min(...v.flat(2))
-      : thermal
-        ? Number(r.inputs.ambient)
-        : 0,
+  const restored =
+    thermal && !ab && r.inputs.frame && r.inputs.frame !== "profile";
+  const min =
+      ab || restored
+        ? Math.min(...v.flat(2))
+        : thermal
+          ? Number(r.inputs.ambient)
+          : 0,
     peak = ab ? Math.max(...v.flat(2)) : thermal ? row[1] : row[2],
     iso = min + (peak - min) * fraction,
     unit = thermal ? "K" : "T";
@@ -1443,8 +1457,13 @@ function VolumeView({
         {ab
           ? "Faces expostas com convecção. Vazios exibidos à temperatura ambiente."
           : thermal
-            ? "Seis faces à temperatura ambiente. Fonte central distribuída e perfil inicial senoidal."
-            : "Lado " +
+            ? restored
+              ? "Seis faces à temperatura ambiente. Perfil interno retomado."
+              : "Seis faces à temperatura ambiente. Fonte central distribuída e perfil inicial senoidal."
+            : (r.model === "em-beams/1"
+                ? "Seis feixes por célula. Comparação com o limite frio. "
+                : "") +
+              "Lado " +
               fmt(r.length) +
               " m · " +
               (Math.abs(1 - r.omega / r.reference) > 0.03 ||
@@ -1457,9 +1476,22 @@ function VolumeView({
       <Scrub index={frame} set={set} total={frames.length - 1} />
       {restart && (
         <button
-          onClick={() => restart({ ...r.inputs, initial: v.flat(2).join(" ") })}
+          onClick={() =>
+            restart({
+              ...r.inputs,
+              ...(thermal
+                ? { [ab ? "initial" : "frame"]: v.flat(2).join(" ") }
+                : {
+                    offset:
+                      Number(r.inputs.offset ?? 0) +
+                      (r.indices?.[frame] ?? frame),
+                  }),
+            })
+          }
         >
-          Continuar deste quadro
+          {thermal
+            ? "Continuar deste quadro"
+            : "Continuar deste quadro por reconstrução"}
         </button>
       )}
       <div className="study-grid">
@@ -1547,6 +1579,7 @@ const box: Spec = {
     ["volumetric", "Capacidade · J/(m³ K)", 3e6],
     ["ambient", "Faces · K", 300],
     ["initial", "Excesso inicial · K", 20],
+    ["frame", "Perfil · profile ou quadro em K (Z primeiro)", "profile"],
     ["power", "Fonte · W", 0],
     ["duration", "Duração · s", 10],
   ],
@@ -1555,7 +1588,7 @@ const box: Spec = {
 const empic: Spec = {
   title: "PIC eletromagnético 3D",
   blurb:
-    "Modo transversal frio em caixa periódica, elétrons móveis e fundo positivo fixo. Campo inicial normalizado por mₑ c ωp/e. Sem colisões ou reações.",
+    "Modo periódico com fundo positivo fixo. Dispersão positiva ativa seis feixes simétricos por célula. A frequência de referência é fria. O deslocamento reconstrói os passos anteriores com as entradas atuais. Campo inicial normalizado por mₑ c ωp/e. Sem colisões ou reações.",
   fields: [
     ["cells", "Células por eixo", 12, [8, 12, 16]],
     ["wave", "Modo", "X", ["X", "XYZ"]],
@@ -1563,6 +1596,8 @@ const empic: Spec = {
     ["ratio", "Número de onda · ck/ωp", 1],
     ["amplitude", "Amplitude normalizada", 0.0001],
     ["step", "Passo · ωp Δt", 0.05],
+    ["spread", "Dispersão por eixo · v/c", 0],
+    ["offset", "Passos anteriores", 0],
   ],
   render: (d) => <VolumeView r={d as LabResult} />,
 };
@@ -1620,15 +1655,18 @@ const csda: Spec = {
   },
 };
 const composite: Spec = {
-  title: "Condução em malha A/B",
+  title: "Condução em malha A/B/C",
   blurb:
-    "Exemplo didático com potência total distribuída em A. Ponto indica vazio. X varia dentro de cada linha, Y entre linhas e Z entre planos (2³ a 8³). A bancada aproxima solenoides e espiras por cilindros maciços A e tubos, câmaras cilíndricas, emissores e detectores por B. A tem prioridade. Confira a máscara e informe as propriedades.",
+    "Exemplo didático com potência total distribuída em A. Ponto indica vazio. X varia dentro de cada linha, Y entre linhas e Z entre planos (2³ a 16³). A bancada aproxima solenoides e espiras por cilindros maciços A e tubos, câmaras cilíndricas, emissores e detectores por B. Arcos e toros usam C. Prioridade A, B, C. Confira a máscara e informe as propriedades.",
   fields: [
     ["mask", "Malha · A, B ou ponto", "AAABBB\n".repeat(36).trim()],
     ["pitch", "Célula · m", 0.01],
     ["power", "Fonte A · W", 8],
     ["ka", "k A · W/(m·K)", 10],
     ["kb", "k B · W/(m·K)", 1],
+    ["kc", "k C · W/(m·K)", 5],
+    ["cc", "C C · J/(m³·K)", 1.5e6],
+    ["contact", "Contato entre materiais · m² K/W", 0],
     ["ca", "C A · J/(m³·K)", 2e6],
     ["cb", "C B · J/(m³·K)", 1e6],
     ["ambient", "Ambiente · K", 300],
@@ -1682,6 +1720,7 @@ const transient: Spec = {
     ["netlist", "Ramos CC", "V1 1 0 1\nR1 1 2 1000\nC1 2 0 1e-6\nD1 2 0 1e-12"],
     ["probe", "Nó da sonda", 2],
     ["scale", "nVT · V", 0.026],
+    ["state", "Estado · zero ou tensões em ordem de nó (V)", "zero"],
     ["duration", "Duração · s", 0.006],
     ["steps", "Passos", 240],
   ],
@@ -1706,6 +1745,7 @@ const pair: Spec = {
     "Exemplo didático em domínio periódico 1D com velocidades térmicas normalizadas por ωpe/k, 32 partículas por espécie e célula. Unidades de energia por elétron em me(ωpe/k)². Sem colisões ou reações.",
   fields: [
     ["ratio", "Massa positiva / me", 25],
+    ["offset", "Passos anteriores a reconstruir", 0],
     ["electron", "Dispersão negativa", 0.05],
     ["ion", "Dispersão positiva", 0.01],
     ["amplitude", "Deslocamento × k", 0.01],
@@ -1986,12 +2026,64 @@ function Compare({ mode, a, rows }: { mode: string; a: Data; rows: Row[] }) {
             .map((k) => (
               <div key={k}>
                 {specs[mode].fields.find((f) => f[0] === k)?.[1] ?? k} ·{" "}
-                {a.inputs[k] ?? "—"} → {other.inputs[k] ?? "—"}
+                {String(a.inputs[k] ?? "—").slice(0, 100)} →{" "}
+                {String(other.inputs[k] ?? "—").slice(0, 100)}
               </div>
             ))}
         </>
       )}
     </details>
+  );
+}
+export function Branch({
+  mode,
+  rows,
+  inputs,
+  resume,
+}: {
+  mode: string;
+  rows: number[][];
+  inputs: Input;
+  resume: (v: Input) => void;
+}) {
+  const [step, setStep] = useState(0);
+  if (
+    !["motor", "pair", "transient"].includes(mode) ||
+    !rows?.length ||
+    !inputs
+  )
+    return null;
+  const row = rows[Math.min(step, rows.length - 1)];
+  if (mode === "transient" && row.length <= 4) return null;
+  return (
+    <div className="limits">
+      <label>
+        Amostra de partida · {step + 1}/{rows.length}
+        <input
+          type="range"
+          min="0"
+          max={rows.length - 1}
+          value={step}
+          onChange={(e) => setStep(e.target.valueAsNumber)}
+        />
+      </label>
+      <button
+        onClick={() =>
+          resume({
+            ...inputs,
+            ...(mode === "motor"
+              ? { start: [row[1], row[2], row[10] ?? 0].join(" ") }
+              : mode === "transient"
+                ? { state: row.slice(4).join(" ") }
+                : { offset: Number(inputs.offset ?? 0) + step }),
+          })
+        }
+      >
+        {mode === "pair"
+          ? "Reconstruir até a amostra"
+          : "Continuar desta amostra"}
+      </button>
+    </div>
   );
 }
 export default function Studies({
@@ -2011,6 +2103,19 @@ export default function Studies({
   const draftKey = "ark.study.inputs." + mode;
   function migrate(value: Input) {
     if (!value) return value;
+    if (mode === "motor")
+      return {
+        memory: 0,
+        threshold: 0.2,
+        relaxation: 0.01,
+        start: "rest",
+        ...value,
+      };
+    if (mode === "box") return { frame: "profile", ...value };
+    if (mode === "empic") return { spread: 0, offset: 0, ...value };
+    if (mode === "pair") return { offset: 0, ...value };
+    if (mode === "transient") return { state: "zero", ...value };
+    if (mode === "composite") return { kc: 5, cc: 1.5e6, contact: 0, ...value };
     if (mode === "ensemble")
       return { boundary: "Absorção", scattering: 0, pairs: 0, ...value };
     if (mode === "pic") return { ions: "Fixos", ...value };
@@ -2028,6 +2133,7 @@ export default function Studies({
   const [axis, chooseAxis] = useState(
     String(draft?.parameter ?? "Corrente · A"),
   );
+  const [resolution, setResolution] = useState(8);
   const form = useRef<HTMLFormElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const readInputs = (element: HTMLFormElement): Input => {
@@ -2040,12 +2146,15 @@ export default function Studies({
     );
   };
   function multiline(k: string) {
-    return ["values", "initial"].includes(k)
+    if (k === "frame") return 400000;
+    if (k === "state") return 600;
+    if (k === "initial" && mode === "composite") return 110000;
+    return k === "values"
       ? 16000
       : k === "netlist"
         ? 2400
         : k === "mask"
-          ? 1200
+          ? 5000
           : 0;
   }
   function preload(values: Input) {
@@ -2076,7 +2185,7 @@ export default function Studies({
   }
   async function openInputs(source: File) {
     try {
-      if (source.size > 32768) throw Error();
+      if (source.size > 450000) throw Error();
       const doc = JSON.parse(await source.text());
       const values = migrate(doc.inputs);
       if (
@@ -2192,6 +2301,39 @@ export default function Studies({
           void execute("/" + mode, inputs);
         }}
       >
+        {mode === "mesh" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              try {
+                preload({
+                  ...readInputs(form.current!),
+                  ...seriesNetlist(useScene.getState().parts),
+                });
+              } catch (e) {
+                warn(String(e));
+              }
+            }}
+          >
+            Gerar série CA da bancada · ordem X
+          </button>
+        )}
+        {mode === "composite" && (
+          <label>
+            Resolução da bancada{" "}
+            <select
+              value={resolution}
+              onChange={(e) => setResolution(Number(e.target.value))}
+            >
+              {[8, 12, 16].map((n) => (
+                <option key={n} value={n}>
+                  {n}³
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {mode === "composite" && (
           <button
             type="button"
@@ -2200,6 +2342,7 @@ export default function Studies({
               try {
                 const { skipped, ...geometry } = voxelize(
                   useScene.getState().parts,
+                  resolution,
                 );
                 preload({ ...readInputs(form.current!), ...geometry });
                 if (skipped)
@@ -2287,7 +2430,8 @@ export default function Studies({
               mode === "sweep" &&
               k === (axis === "Calor · W" ? "heat" : "current");
             if (varied) label += " (grade)";
-            if (k === "start" || k === "stop") label += " · " + axis.slice(-1);
+            if (mode === "sweep" && (k === "start" || k === "stop"))
+              label += " · " + axis.slice(-1);
             const choices =
               options ??
               (k === "first" || k === "second"
@@ -2431,7 +2575,15 @@ export default function Studies({
               ))}
             </div>
             <Compare mode={mode} a={result} rows={rows} />
-            {mode === "composite" ? (
+            {!busy && (
+              <Branch
+                mode={mode}
+                rows={result.samples}
+                inputs={result.inputs}
+                resume={preload}
+              />
+            )}
+            {["composite", "box", "empic"].includes(mode) ? (
               <VolumeView
                 r={result as LabResult}
                 restart={busy ? undefined : preload}

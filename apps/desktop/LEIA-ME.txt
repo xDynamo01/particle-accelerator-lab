@@ -1,13 +1,13 @@
-A.R.K. Research Studio 1.4.0 | Windows x64
+A.R.K. Research Studio 1.5.0 | Windows x64
 
 Extraia a pasta completa em um local gravável. Execute ARK.exe e mantenha a janela de controle aberta. O laboratório abre no navegador padrão com WebGL 2. Se necessário, clique em Abrir laboratório. O cálculo ocorre no computador. A porta inicial é 8764. Para mudar, salve a preferência e reinicie.
 
 Na bancada clique em Simular para testar a trajetória. Use Salvar e Abrir para trocar projetos JSON. O seletor Ambiente dá acesso aos estudos independentes. Comece pelos exemplos e consulte docs/CONCEPT.md antes de interpretar o balanço hipotético. Não há previsão de ignição ou ganho nuclear.
 
-Consulte docs/REVISAO-1.4.0.md antes de interpretar os estudos. Perda em materiais exige uma tabela de origem conhecida. Reproduzir no histórico calcula uma cópia nova com o solver atual. Importe somente arquivos de fontes confiáveis.
+Consulte docs/REVISAO-1.5.0.md antes de interpretar os estudos. Perda em materiais exige uma tabela de origem conhecida. Reproduzir no histórico calcula uma cópia nova com o solver atual. Importe somente arquivos de fontes confiáveis.
 
 Para usar a divisão automática, salve um plano em Grades de parâmetros em uma pasta compartilhada confiável. Escolha Participar de grade compartilhada nesta janela em cada computador. Selecione o mesmo plano. Quando as partes terminarem, importe global.json em Unir resultados. Use a mesma versão em todos os participantes. Se escolher uma senha de grupo, informe a mesma em cada controlador. Deixar em branco usa uma pasta separada sem autenticação. O controlador confere os resultados. A importação manual no navegador não verifica a senha. Confira por recálculo local após importar.
 
 Para sair, salve o projeto e encerre o serviço na janela de controle. O rascunho depende do navegador e da porta. O histórico SQLite, as preferências e o registro de falhas ark.log ficam em %LOCALAPPDATA%\ARK Research Studio. A pasta pode ser aberta pelo controlador. Não compartilhe esses arquivos sem revisar seu conteúdo.
 
-Atualização manual. Encerre o serviço, faça uma cópia da pasta de dados, exporte seus JSONs e extraia a nova versão em outra pasta. Preserve a antiga até verificar o histórico. Confira a soma SHA-256 do ZIP contra o arquivo .sha256 recebido de uma fonte confiável. Este pacote local não tem assinatura digital ou atualização automática.
+Atualização manual. Encerre o serviço, faça uma cópia da pasta de dados, exporte seus JSONs e extraia a nova versão em outra pasta. Preserve a antiga até verificar o histórico. Confira a soma SHA-256 do ZIP contra o arquivo .sha256 recebido de uma fonte confiável. A compilação local padrão não é assinada. Confira a assinatura nas propriedades do executável. Não há atualização automática.

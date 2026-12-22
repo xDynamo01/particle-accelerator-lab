@@ -69,3 +69,30 @@ test("table requires provenance and integrates known data", async ({
     page.locator(".metrics").getByText("0.25", { exact: true }),
   ).toBeVisible();
 });
+
+test("motor with history and a resumed state", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Ambiente", { exact: true }).selectOption("motor");
+  await page.getByLabel("Indutância de memória").fill("0.02");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("motor-memory/1")).toBeVisible({
+    timeout: 25000,
+  });
+  await page.getByLabel("Amostra de partida").fill("250");
+  await page.getByText("Continuar desta amostra").click();
+  await expect(page.getByLabel("Estado · rest")).not.toHaveValue("rest");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("motor-memory/1")).toBeVisible({
+    timeout: 25000,
+  });
+});
+test("3D EM beams and reconstructed frame", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Ambiente", { exact: true }).selectOption("empic");
+  await page.getByLabel("Células por eixo").selectOption("8");
+  await page.getByLabel("Dispersão por eixo").fill("0.001");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("em-beams/1")).toBeVisible({ timeout: 55000 });
+  await page.getByText("Continuar deste quadro").click();
+  await expect(page.getByLabel("Passos anteriores")).not.toHaveValue("0");
+});

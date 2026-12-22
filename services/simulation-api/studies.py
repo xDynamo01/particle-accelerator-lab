@@ -81,7 +81,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.4.0",
+        "app_version": "1.5.0",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -125,7 +125,7 @@ def report(record: dict) -> bytes:
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
     if record["mode"] == "composite":
         lines += [
-            f"Malha A/B · pico {record['peak']:.7g} K · resíduo {record['error']:.5g} J. Vazios exibidos à temperatura ambiente."
+            f"Malha A/B/C · pico {record['peak']:.7g} K · resíduo {record['error']:.5g} J. Vazios exibidos à temperatura ambiente."
         ]
     elif record["mode"] == "relay":
         lines += [
@@ -158,6 +158,10 @@ def report(record: dict) -> bytes:
             "## Motor CC com fluxo não linear",
             f"Trabalho na carga {record['output']:.6g} J · rendimento integrado {record['efficiency']:.5%} · resíduo {record['error']:.4g} J",
         ]
+        if record["model"] == "motor-memory/1":
+            lines.append(
+                f"Dissipação de memória {end[11]:.7g} J. O rendimento inclui a energia inicial disponível."
+            )
     elif record["mode"] == "box":
         lines += [
             "## Condução em bloco",
@@ -166,7 +170,7 @@ def report(record: dict) -> bytes:
     elif record["mode"] == "empic":
         lines += [
             "## PIC eletromagnético periódico",
-            f"ω/ωp {record['omega']:.7g} · referência {record['reference']:.7g} · deriva {record['drift']:.5%} · resíduo de Gauss {record['error']:.4g}. Íons fixos, perturbação fria, sem colisões.",
+            f"ω/ωp {record['omega']:.7g} · referência {record['reference']:.7g} · deriva {record['drift']:.5%} · resíduo de Gauss {record['error']:.4g}. Íons fixos, referência fria, {record.get('streams', 1)} feixe(s) por célula, sem colisões.",
         ]
     elif record["mode"] == "grid":
         p = record["inputs"]

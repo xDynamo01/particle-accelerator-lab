@@ -93,7 +93,7 @@ def launch():
         server.run()
         return
     root = tk.Tk()
-    root.title("A.R.K. Research Studio")
+    root.title("Particle Accelerator Lab")
     root.resizable(False, False)
     root.report_callback_exception = lambda *exc: logger.error(
         "Controller", exc_info=exc
@@ -102,7 +102,7 @@ def launch():
     body.pack()
     ttk.Label(
         body,
-        text=f"A.R.K.   /   Research Studio   {app.version}",
+        text=f"Particle Accelerator Lab   {app.version}",
         font=("Segoe UI", 15, "bold"),
     ).pack(anchor="w")
     status = ttk.Label(body, text="Iniciando serviço local…", wraplength=380)

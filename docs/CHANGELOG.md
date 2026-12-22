@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.5.0
+
+Malha de até 4096 células, terceiro material, contatos, câmaras curvas e importação de série CA. O motor inclui uma variável de memória com dissipação. Os estados de temperatura, tensões e motor podem originar novas execuções. O PIC periódico oferece reconstrução determinística em dois ambientes e seis feixes no modelo eletromagnético. A validação inclui dois processos de cálculo independentes, verificação de acessibilidade e um caminho de assinatura opcional para a distribuição.
+
 ## 1.4.0
 
 Malha térmica de dois materiais com conversão de cilindros, retomada de quadros locais e importados, transientes RC com diodos, laços de histerese e PIC 1D com dispersão térmica. Quatro novas grades e 12 comparações adicionais. O controlador verifica resultados com senha de grupo opcional.
