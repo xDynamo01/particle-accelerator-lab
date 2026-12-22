@@ -45,10 +45,31 @@ def _native_window(url):
     import webview
 
     webview.settings["ALLOW_DOWNLOADS"] = True
-    webview.create_window(
+    window = webview.create_window(
         "Particle Accelerator Lab", url, width=1440, height=900, min_size=(950, 650)
     )
-    webview.start(gui="edgechromium", private_mode=False, storage_path=str(home / "webview"))
+
+    def check_interface():
+        import time
+
+        for _ in range(60):
+            try:
+                ready = window.evaluate_js(
+                    "document.body.innerText.includes('API online') && !!document.querySelector('canvas')"
+                )
+                if ready:
+                    logger.info("Janela desktop carregada e API online")
+                    return
+            except Exception:
+                logger.exception("Falha ao verificar interface desktop")
+                return
+            time.sleep(0.5)
+        logger.error("A interface desktop não ficou pronta")
+
+    window.events.loaded += lambda: Thread(target=check_interface, daemon=True).start()
+    webview.start(
+        gui="edgechromium", private_mode=False, storage_path=str(home / "webview")
+    )
 
 
 def launch():
@@ -137,6 +158,7 @@ def launch():
                 else [sys.executable, __file__]
             )
             native = subprocess.Popen([*command, "--native-window", url])
+            root.iconify()
 
     button = ttk.Button(body, text="Abrir laboratório", command=show, state="disabled")
     button.pack(fill="x")
@@ -199,10 +221,6 @@ def launch():
         body, text="Participar de grade compartilhada", command=join, state="disabled"
     )
     share.pack(fill="x", pady=5)
-    auto = tk.BooleanVar(value=bool(prefs.get("auto", True)))
-    ttk.Checkbutton(body, text="Abrir janela ao iniciar", variable=auto).pack(
-        anchor="w"
-    )
     line = ttk.Frame(body)
     line.pack(fill="x", pady=8)
     ttk.Label(line, text="Porta no próximo início").pack(side="left")
@@ -217,7 +235,7 @@ def launch():
             )
             return
         settings.write_text(
-            json.dumps({"port": int(value.get()), "auto": auto.get()}), encoding="utf8"
+            json.dumps({"port": int(value.get()), "auto": True}), encoding="utf8"
         )
         status.configure(text="Preferências salvas. Reinicie para aplicar.")
 
@@ -237,6 +255,15 @@ def launch():
     thread.start()
 
     def check():
+        nonlocal native
+        if native is not None and native.poll() is not None:
+            code = native.returncode
+            native = None
+            if code == 0:
+                close()
+                return
+            root.deiconify()
+            status.configure(text=f"A janela não iniciou. Consulte {home / 'ark.log'}.")
         if not thread.is_alive():
             status.configure(
                 text=f"Serviço indisponível. Verifique a porta {port} e o arquivo ark.log."
@@ -250,8 +277,7 @@ def launch():
                 share.configure(state="normal")
                 status.configure(text=f"Online em {url} · mantenha esta janela aberta.")
                 button.configure(state="normal")
-                if auto.get():
-                    show()
+                show()
             root.after(1000, check)
         else:
             root.after(150, check)

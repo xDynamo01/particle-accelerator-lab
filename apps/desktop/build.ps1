@@ -17,7 +17,7 @@ $env:UV_PROJECT_ENVIRONMENT = '.venv-release'
 uv sync --locked --no-dev --group release --python 3.11.14
 if ($LASTEXITCODE) { throw 'uv sync failed' }
 $python = '.venv-release/Scripts/python.exe'
-& $python -m PyInstaller --noconfirm --windowed --onedir --name ARK --specpath .release --paths services/simulation-api --add-data '../apps/frontend/dist:web' --collect-all webview --collect-data pint --copy-metadata pint --hidden-import sqlalchemy.dialects.sqlite --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on apps/desktop/launcher.py
+& $python -m PyInstaller --noconfirm --windowed --onedir --name ARK --specpath .release --paths services/simulation-api --add-data '../apps/frontend/dist:web' --hidden-import _cffi_backend --collect-all webview --collect-data pint --copy-metadata pint --hidden-import sqlalchemy.dialects.sqlite --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on apps/desktop/launcher.py
 if ($LASTEXITCODE) { throw 'Freezing failed' }
 Move-Item -LiteralPath dist/ARK/ARK.exe -Destination 'dist/ARK/Particle Accelerator Lab.exe' -Force
 if ($SigningThumbprint) {

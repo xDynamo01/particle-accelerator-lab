@@ -81,7 +81,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.5.1",
+        "app_version": "1.5.2",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,

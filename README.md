@@ -18,7 +18,7 @@ As imagens mostram a interface da versão atual.
 
 ## Windows
 
-Baixe o pacote portátil na página de releases, extraia todos os arquivos e execute o aplicativo. Na pasta de desenvolvimento, `Particle Accelerator Lab.exe` precisa da pasta `_internal` ao lado. O aplicativo abre em uma janela própria com Microsoft Edge WebView2. Mantenha o controlador aberto durante o uso.
+Baixe o pacote portátil na página de releases, extraia todos os arquivos e execute o aplicativo. Na pasta de desenvolvimento, `Particle Accelerator Lab.exe` precisa da pasta `_internal` ao lado. O aplicativo abre em uma janela própria com Microsoft Edge WebView2. A janela principal abre automaticamente. O controlador permanece minimizado para configurações e grades compartilhadas.
 
 ## Desenvolvimento
 
