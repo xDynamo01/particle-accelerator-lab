@@ -2,6 +2,26 @@ import { useState } from "react";
 import "./studies.css";
 import { task } from "./tasks";
 const modes = {
+  composite: ["Malha A/B", "−Pico (K) · resíduo (J).", "power", "film", "kb"],
+  relay: [
+    "Histerese",
+    "−Perda (J/m³) · desvio final de M (A/m). Exige ciclo fechado.",
+    "amplitude",
+    "coercivity",
+  ],
+  pair: [
+    "PIC de duas espécies",
+    "−Deriva de energia · momento final absoluto. Limite de 2%.",
+    "ratio",
+    "electron",
+    "ion",
+  ],
+  transient: [
+    "Transiente",
+    "Tensão final (V) · resíduo nodal (A).",
+    "duration",
+    "scale",
+  ],
   mesh: ["Rede CA", "−Perdas (W) · resíduo nodal (A).", "frequency", "span"],
   motor: [
     "Motor CC",

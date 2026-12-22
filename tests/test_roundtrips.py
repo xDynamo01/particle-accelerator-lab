@@ -8,6 +8,10 @@ from projects import Project, decode
 @pytest.mark.parametrize(
     ("mode", "params"),
     [
+        ("composite", {}),
+        ("relay", {}),
+        ("transient", {}),
+        ("pair", {}),
         ("mesh", {}),
         ("motor", {}),
         ("box", {"cells": 24}),
@@ -44,6 +48,10 @@ def test_portable(mode, params, study_db):
 @pytest.mark.parametrize(
     ("mode", "axis", "lo", "hi", "base"),
     [
+        ("composite", "power", 1.0, 2.0, {}),
+        ("relay", "amplitude", 10.0, 20.0, {}),
+        ("pair", "ratio", 5.0, 10.0, {}),
+        ("transient", "scale", 0.025, 0.03, {}),
         ("mesh", "frequency", 40.0, 80.0, {}),
         ("motor", "load", 0.002, 0.003, {}),
         ("box", "power", 0.0, 4.0, {}),

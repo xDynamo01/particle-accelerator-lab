@@ -58,3 +58,13 @@ Os modos adicionais aceitam POST /api/v1/jobs/{mode} e usam as rotas de estudos 
 - csda requer material, particle, source, upper, lower e values. Cada linha da tabela contém dois números separados por espaço. Limite de 500 pontos em ordem crescente e 16.000 caracteres.
 
 O importador de projetos preserva o objeto metadata das imagens válidas e identifica o formato em format. A reprodução cria uma tarefa a partir das entradas e mantém os dados originais. O recálculo de grades reunidas usa parts = part = 1.
+
+
+## 1.4.0
+POST /api/v1/jobs/{mode} aceita composite, transient, relay e pair. O corpo {} usa os exemplos. Consulte os esquemas estritos em services/simulation-api/extensions.py. A fila devolve 202 e um identificador. Consulte GET /api/v1/jobs/{id} até obter result e GET /api/v1/studies/{result} para recuperar entradas, modelo e séries. A validação dos limites escalares antecede a fila. Erros de topologia e convergência aparecem na tarefa.
+
+- composite aceita mask, initial, pitch, ka, kb, ca, cb, power, ambient, film e duration. Para continuar, copie as entradas e substitua initial pelos valores de thermal[i] separados por espaços em ordem C. Grade em power, film ou kb.
+- transient aceita netlist, probe, scale, duration e steps. Grade em duration ou scale. Até 20 nós livres, terra 0 e 64 ramos.
+- relay aceita amplitude, coercivity, saturation, bias e cycles. Grade em amplitude ou coercivity.
+- pair aceita ratio, electron, ion, amplitude, step, steps e cells. Grade em ratio, electron ou ion.
+- A senha da grade pertence ao controlador desktop. O navegador e a API de união manual não autenticam o grupo.

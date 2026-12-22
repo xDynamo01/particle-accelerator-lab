@@ -1,5 +1,9 @@
 # A.R.K. Research Studio
 
+## Versão 1.4.0
+
+Em Ambiente, escolha Malha térmica A/B para converter a bancada e continuar a partir de uma temperatura salva. Explore também Histerese escalar, Transiente com diodos e PIC de duas espécies. Os quatro têm histórico, exportação e grades. O controlador oferece senha opcional de grupo para conferir os resultados na pasta compartilhada. Veja [o roteiro de uso e os limites](docs/REVISAO-1.4.0.md).
+
 ## Versão 1.3.0
 
 Em Ambiente, abra Redes de circuitos CA para editar as ligações, Motor CC para estudar a saturação e Condução 3D para inspecionar o interior de um bloco. O PIC eletromagnético calcula a evolução acoplada das partículas e dos campos. O estudo de perda em materiais exige uma tabela de origem conhecida. A reprodução de arquivos HDF5 cria uma execução nova e preserva o original. Veja [a revisão, o roteiro de uso e as limitações](docs/REVISAO-1.3.0.md).
@@ -12,7 +16,7 @@ Abra Circuito CA e calor para explorar um ramo RLC e o perfil térmico de uma ba
 
 Na bancada, habilite os nós nas propriedades dos componentes e use a aba Rede para calcular o aquecimento. Em Ambiente, use Projetos para reunir experimentos, Console para acompanhar a fila e Validação científica para inspecionar os resultados de referência. O plasma 3D tem domínio periódico próprio. Grades de parâmetros parte de um estudo salvo e aceita dividir a execução entre perfis por arquivos JSON. Veja [a revisão e os limites dos modelos](docs/REVISAO-1.1.0.md).
 
-## Versão portátil 1.3.0 para Windows x64
+## Versão portátil 1.4.0 para Windows x64
 Extraia todo o ZIP e abra ARK.exe. Mantenha a janela de controle aberta. O navegador padrão precisa de WebGL 2. Consulte LEIA-ME.txt e docs/DESKTOP.md para dados, atualização e reconstrução. Na versão portátil, pule as instruções de desenvolvimento e use a bancada já aberta.
 
 ## Desenvolvimento

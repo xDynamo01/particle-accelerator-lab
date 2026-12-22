@@ -49,3 +49,30 @@ test("copy explicit RLC components from assembly", async ({ page }) => {
     "78",
   );
 });
+
+test("retomar quadro A/B importado", async ({ page }) => {
+  await page.goto("/");
+  const mode = page.getByLabel("Ambiente", { exact: true });
+  await mode.selectOption("composite");
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("composite-fv/1")).toBeVisible({
+    timeout: 30000,
+  });
+  const file = page.waitForEvent("download");
+  await page.getByText("HDF5", { exact: true }).click();
+  const path = await (await file).path();
+  await mode.selectOption("projects");
+  await page.getByText("Criar projeto").click();
+  await page.getByLabel("Importar série HDF5").setInputFiles(path!);
+  await page.getByText("Visualizar série").click();
+  await page.getByLabel("Quadro importado").fill("10");
+  await page.getByText("Retomar quadro térmico").click();
+  await expect(mode).toHaveValue("composite");
+  const field = await page.getByLabel("Estado inicial").inputValue();
+  expect(field.split(" ")).toHaveLength(216);
+  expect(Math.max(...field.split(" ").map(Number))).toBeGreaterThan(300);
+  await page.getByText("Executar estudo").click();
+  await expect(page.getByText("composite-fv/1")).toBeVisible({
+    timeout: 30000,
+  });
+});

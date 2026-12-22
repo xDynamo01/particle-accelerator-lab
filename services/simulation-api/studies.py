@@ -81,7 +81,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.3.0",
+        "app_version": "1.4.0",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -123,7 +123,23 @@ def read(key: str) -> dict:
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
     lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
-    if record["mode"] == "csda":
+    if record["mode"] == "composite":
+        lines += [
+            f"Malha A/B · pico {record['peak']:.7g} K · resíduo {record['error']:.5g} J. Vazios exibidos à temperatura ambiente."
+        ]
+    elif record["mode"] == "relay":
+        lines += [
+            f"Banco de relés idealizados · dissipação acumulada {record['loss']:.7g} J/m³. Verifique o fechamento do ciclo."
+        ]
+    elif record["mode"] == "transient":
+        lines += [
+            f"Degrau CC · sonda final {end[1]:.7g} V · resíduo nodal {record['error']:.5g} A."
+        ]
+    elif record["mode"] == "pair":
+        lines += [
+            f"PIC eletrostático normalizado · deriva de energia {record['drift']:.5%}. Duas espécies móveis, sem reações."
+        ]
+    elif record["mode"] == "csda":
         lines += [
             "## Perda contínua entre energias tabeladas",
             f"Percurso mássico {record['path']:.7g} g/cm² · perda {record['loss']:.7g} MeV · {record['points']} pares informados.",

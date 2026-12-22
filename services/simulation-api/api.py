@@ -24,7 +24,7 @@ async def lifespan(app):
     jobs.stop()
 
 
-app = FastAPI(title="A.R.K.", version="1.3.0", lifespan=lifespan)
+app = FastAPI(title="A.R.K.", version="1.4.0", lifespan=lifespan)
 app.include_router(jobs.router)
 app.include_router(grid.router)
 app.include_router(projects.router)

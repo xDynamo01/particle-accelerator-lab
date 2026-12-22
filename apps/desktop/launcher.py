@@ -118,7 +118,7 @@ def launch():
     ).pack(fill="x", pady=5)
     from queue import SimpleQueue
     from threading import Event
-    from tkinter import filedialog
+    from tkinter import filedialog, simpledialog
 
     import jobs
     import shared
@@ -139,9 +139,9 @@ def launch():
                 raise ValueError(row.get("error", "Tarefa interrompida."))
         raise ValueError("Controlador fechado.")
 
-    def worker(path):
+    def worker(path, password):
         try:
-            result = shared.participate(path, execute)
+            result = shared.participate(path, execute, password)
             messages.put(
                 f"Grade reunida em {result}"
                 if result
@@ -157,9 +157,16 @@ def launch():
             filetypes=[("Plano JSON", "*.json")],
         )
         if path:
+            password = simpledialog.askstring(
+                "Grade em pasta confiável",
+                "Senha de grupo para autenticar resultados (mín. 12 caracteres).\nDeixe vazio para participar sem autenticação.",
+                show="*",
+            )
+            if password is None:
+                return
             share.configure(state="disabled")
             status.configure(text="Calculando partes livres. Acompanhe no console.")
-            Thread(target=worker, args=(Path(path),), daemon=True).start()
+            Thread(target=worker, args=(Path(path), password), daemon=True).start()
 
     share = ttk.Button(
         body, text="Participar de grade compartilhada", command=join, state="disabled"

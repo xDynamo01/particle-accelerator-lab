@@ -13,6 +13,7 @@ from uuid import uuid4
 import alternating
 import archive
 import coupled
+import extensions
 import grid
 import journal
 import machines
@@ -40,6 +41,10 @@ active = {"queued", "running", "saving"}
 models: dict[str, type[BaseModel]] = {
     "refine": Refinement,
     "csda": stopping.Table,
+    "composite": extensions.Composite,
+    "relay": extensions.Relay,
+    "transient": extensions.Transient,
+    "pair": extensions.Pair,
     "mesh": machines.Mesh,
     "motor": machines.Motor,
     "box": volumes.Box,
@@ -57,6 +62,10 @@ models: dict[str, type[BaseModel]] = {
 }
 solvers = {
     "csda": stopping.simulate,
+    "composite": extensions.composite,
+    "relay": extensions.relay,
+    "transient": extensions.transient,
+    "pair": extensions.pair,
     "mesh": machines.circuit,
     "motor": machines.motor,
     "box": volumes.heat,
@@ -151,7 +160,7 @@ def run(job, data):
                 inputs = data.model_dump(exclude={"experiment"})
                 if "method" not in data.model_fields_set:
                     inputs.pop("method")
-                archive.save(inputs, data.experiment, output_data, "1.3.0", identifier)
+                archive.save(inputs, data.experiment, output_data, "1.4.0", identifier)
             elif mode == "refine":
                 archive.convergence(data.key, output_data)
                 identifier = data.key

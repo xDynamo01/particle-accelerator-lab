@@ -46,3 +46,27 @@ O teste de grades força a disputa por partes com barreiras entre participantes 
 A suíte local soma 106 testes Python, nove Vitest e 32 fluxos Chromium. Os três fluxos de physics.spec.ts também são verificados no Firefox. A navegação por teclado percorre os treze formulários de estudos. test_roundtrips.py valida armazenamento, formato de projeto, exportação e grades dos novos modelos. O teste do primeiro circuito inicialmente procurou um identificador isolado em um elemento que incluía também a duração. A verificação passou a localizar o modelo e checar o resultado do ramo, o relatório e a rejeição de uma rede sem fonte.
 
 Execute também uv run python benchmarks/multiphysics.py. Os 60 casos de referência estão em seis arquivos Markdown. O teste de desempenho separado usa benchmarks/ensembles.py. A distribuição é gerada por apps/desktop/build.ps1 e testada por apps/desktop/smoke.ps1. O teste do pacote usa uma tabela sintética identificada como teste de integração, exclusiva da suíte.
+
+
+## 1.4.0
+
+Use portas 5189 e 8029 livres. Execute os comandos abaixo na raiz após instalar as dependências e os navegadores Chromium e Firefox do Playwright.
+
+```powershell
+uv run pytest -q
+uv run ruff check
+uv run mypy services
+npm run lint
+npm test
+foreach ($case in 'validate','fields','geometry','landau','advanced','multiphysics') {
+    uv run python "benchmarks/$case.py"
+    if ($LASTEXITCODE) { throw $case }
+}
+npm run build
+npm run e2e
+npm run e2e -- physics.spec.ts accessibility.spec.ts advanced.spec.ts --browser=firefox
+./apps/desktop/build.ps1 -ReuseWeb
+./apps/desktop/smoke.ps1
+```
+
+O teste térmico continua o quadro 10 e compara o novo quadro 10 ao quadro 20 original com tolerância relativa de 10⁻¹². Outro caso compara dois volumes com resistência de contato dada pelas meias células. O teste do navegador exporta o HDF5, importa no projeto e inicia um estudo com as 216 temperaturas do quadro. O teste da grade rejeita senha errada, modificação de parte e alteração do agregado. O teste do pacote abre o executável em perfil isolado, restringe o navegador à origem local e testa a bancada, os 17 estudos, relatórios e o recálculo de uma grade.

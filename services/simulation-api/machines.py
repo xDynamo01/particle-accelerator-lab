@@ -22,7 +22,8 @@ class Mesh(Strict):
     span: float = Field(default=10, ge=1, le=100)
 
 
-def parse(text):
+def parse(text, *, transient=False):
+    kinds="RCVID" if transient else "RLCVI"
     parts = {}
     nodes = set()
     for line in text.splitlines():
@@ -35,13 +36,13 @@ def parse(text):
             value = float(val)
             angle = float(extra[0]) if extra else 0
             if (
-                not re.fullmatch("[RLCVI][A-Z0-9_]{0,11}", name)
+                not re.fullmatch(rf"[{kinds}][A-Z0-9_]{{0,11}}", name)
                 or name in parts
                 or len(parts) >= 64
                 or x == y
                 or min(x, y) < 0
                 or max(x, y) > 64
-                or len(extra) > int(kind in "VI")
+                or len(extra) > int(kind in "VI" and not transient)
                 or not -360 <= angle <= 360
                 or not 1e-12 <= value <= 1e9
             ):

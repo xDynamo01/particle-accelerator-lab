@@ -15,6 +15,10 @@ test("estudos com nomes acessíveis, foco e teclado", async ({ page }) => {
     "motor",
     "box",
     "empic",
+    "composite",
+    "relay",
+    "transient",
+    "pair",
     "csda",
     "sweep",
   ]) {

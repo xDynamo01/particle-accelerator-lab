@@ -32,3 +32,10 @@ A análise CA é de ramo único em série. A associação usa uma fonte, um resi
 
 ## Situação da 1.3.0
 O estudo CA em série continua disponível. O novo ambiente de redes aceita componentes R, L, C e fontes independentes com topologia explícita, no regime senoidal. O motor calcula a saturação reversível da armadura, sem histerese geral. O modelo térmico 3D resolve blocos homogêneos de faces isotérmicas. O PIC eletromagnético foi exercitado com ondas transversais frias em caixa periódica. O detector usa o voo analítico entre eventos. A perda contínua só pode ser estimada com dados fornecidos e permanece separada da trajetória. O cálculo de ganho nuclear continua fora do domínio validado. A leitura HDF5 conserva metadados e permite repetir os estudos reconhecidos com a versão atual. Consulte REVISAO-1.3.0.md para restrições e critérios.
+
+
+## Situação da 1.4.0
+
+A conversão de geometria aceita envelopes cilíndricos retos. A malha de até 512 células aceita dois materiais constantes e vazios. A resolução pode ocultar peças finas. As propriedades, os circuitos e os contatos devem ser configurados pelo usuário. O transiente cobre RC e diodos ideais de Shockley sob degrau CC. O banco de relés é escalar e separado do motor. O PIC térmico é eletrostático 1D, periódico e sem reações. A versão eletromagnética permanece limitada aos casos frios verificados. Perfis reais de materiais e tabelas de transporte exigem fontes externas.
+
+Somente a malha A/B permite usar um quadro importado como novo estado inicial. A senha opcional autentica os resultados no controlador para o grupo que conhece o segredo. O plano, a pasta e os arquivos importados manualmente precisam ser confiáveis. A verificação multiprocesso local não atesta a semântica de bloqueios de um servidor de arquivos específico. Distribuição local sem assinatura. Consulte REVISAO-1.4.0.md.

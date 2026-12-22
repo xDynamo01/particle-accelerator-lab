@@ -42,7 +42,7 @@ try {
   await page.getByTitle("Inspecionar montagem").click();
   await page.getByTitle("Restaurar câmera").click();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: ".release/desktop130.png" });
+  await page.screenshot({ path: ".release/desktop140.png" });
   const mode = page.getByLabel("Ambiente", { exact: true });
   for (const name of [
     "ensemble",
@@ -56,6 +56,10 @@ try {
     "motor",
     "box",
     "empic",
+    "composite",
+    "relay",
+    "transient",
+    "pair",
     "csda",
     "pic",
   ]) {
@@ -113,15 +117,13 @@ try {
   const fragment = await (
     await page.request.get(url + "/api/v1/studies/" + (await status()).result)
   ).json();
-  await page
-    .getByLabel(/Unir resultados/)
-    .setInputFiles({
-      name: "global.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ inputs: fragment.inputs, samples: fragment.samples }),
-      ),
-    });
+  await page.getByLabel(/Unir resultados/).setInputFiles({
+    name: "global.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ inputs: fragment.inputs, samples: fragment.samples }),
+    ),
+  });
   await page.getByText("Conferir por recálculo local").click();
   await expect(
     page.getByText("Todos os pontos coincidem com o cálculo local."),

@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 for (const [mode, model] of [
+  ["composite", "composite-fv/1"],
+  ["pair", "two-species-pic/1"],
+  ["relay", "relay-bank/1"],
+  ["transient", "rc-diode/1"],
   ["mesh", "phasor-mna/1"],
   ["motor", "motor-flux/1"],
   ["box", "box-heat/1"],
@@ -10,12 +14,27 @@ for (const [mode, model] of [
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
     await page.getByLabel("Ambiente", { exact: true }).selectOption(mode);
+    if (mode === "composite")
+      await page.getByLabel("Fonte A · W").fill("0.001");
     await page.getByText("Executar estudo").click();
     await expect(page.getByText(model)).toBeVisible({
       timeout: 40000,
     });
     const link = await page.getByText("Relatório").getAttribute("href");
     expect((await page.request.get(link!)).ok()).toBeTruthy();
+    if (mode === "composite") {
+      await page.getByLabel("Quadro", { exact: true }).fill("4");
+      const legend = await page.locator(".heat small").last().innerText();
+      const [lo, hi] = legend.split(" K")[0].split(" a ").map(Number);
+      expect(hi).toBeGreaterThan(lo);
+      await page.getByText("Continuar deste quadro").click();
+      await expect(page.getByLabel("Estado inicial")).not.toHaveValue(
+        "uniform",
+      );
+      await page.getByText("Gerar malha da bancada").click();
+      await expect(page.getByLabel("Malha · A")).toHaveValue(/A/);
+      await expect(page.getByLabel("Estado inicial")).toHaveValue("uniform");
+    }
     if (mode === "mesh") {
       await expect(page.getByText("R2", { exact: true })).toBeVisible();
       await page.getByLabel("Ramos do circuito").fill("R1 0 2 1");

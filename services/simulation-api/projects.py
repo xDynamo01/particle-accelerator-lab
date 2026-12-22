@@ -55,6 +55,10 @@ class Entry(BaseModel):
         "motor",
         "box",
         "empic",
+        "composite",
+        "relay",
+        "transient",
+        "pair",
         "csda",
     ]
     payload: dict
@@ -285,6 +289,10 @@ def decode(data: bytes) -> list:
                 "motor",
                 "box",
                 "empic",
+                "composite",
+                "relay",
+                "transient",
+                "pair",
                 "csda",
                 "pic",
                 "plasma",

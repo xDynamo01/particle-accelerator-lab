@@ -23,3 +23,9 @@ alternating.py e transverse.py usam o mesmo contrato de jobs e studies. O campo 
 
 ## 1.3.0
 machines.py implementa os dois modelos elétricos. volumes.py resolve a difusão e o PIC eletromagnético, com armazenamento HDF5 específico para matrizes 4D. detector.py localiza impactos em campos constantes. stopping.py integra dados tabulares com proveniência declarada. Os modelos usam a fila e o histórico comuns. A reprodução de HDF5 envia somente as entradas dos modos reconhecidos para nova validação, sem injetar os metadados importados no banco de resultados.
+
+
+## 1.4.0
+voxel.ts converte a cena em texto e escala física antes do envio. extensions.py compartilha validação de ramos com machines.py e exporta quatro modelos registrados na fila e na grade. Uma continuação térmica cria outra tarefa com campo inicial completo. O formato ark-study/1 mantém o tensor thermal. Nenhuma migração do banco é necessária.
+
+No controlador, a senha opcional deriva uma chave PBKDF2-HMAC-SHA256 com 600 mil iterações e sal baseado na versão e no plano. A pasta de grupo é separada da aberta. O campo hmac_sha256 cobre o objeto JSON sem o próprio campo, serializado com chaves ordenadas e separadores compactos. O controlador verifica as partes e o resultado global, inclusive quando já existem. A senha não é gravada. Consulte [HMAC](https://docs.python.org/3/library/hmac.html) e [derivação de chaves](https://docs.python.org/3/library/hashlib.html#key-derivation). O plano inicial precisa ser confiável. Qualquer membro com a senha pode produzir resultados. A proteção não oculta os dados nem impede substituição por um resultado antigo do mesmo plano.

@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.4.0
+
+Malha térmica de dois materiais com conversão de cilindros, retomada de quadros locais e importados, transientes RC com diodos, laços de histerese e PIC 1D com dispersão térmica. Quatro novas grades e 12 comparações adicionais. O controlador verifica resultados com senha de grupo opcional.
+
 ## 1.3.0
 
 Novos estudos de circuitos de múltiplas malhas, motor com saturação, condução em bloco, PIC eletromagnético e perda contínua com tabela declarada. O detector usa voo analítico em campos uniformes. Projetos preservam os metadados dos HDF5 importados e aceitam reproduzir entradas reconhecidas. A classificação global aceita recálculo local. O painel reúne 60 comparações numéricas.

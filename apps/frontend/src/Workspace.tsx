@@ -240,7 +240,15 @@ async function request(path: string, init?: RequestInit) {
     );
   return data;
 }
-function Layers({ entry }: { entry: Entry }) {
+function Layers({
+  entry,
+  resume,
+}: {
+  entry: Entry;
+  resume: (payload: Entry["payload"]) => void;
+}) {
+  const metadata = entry.payload.metadata as
+    { mode?: string; inputs?: Record<string, unknown> } | undefined;
   const [i, frame] = useState(0),
     [z, plane] = useState(0);
   const layers = entry.payload.volumes as
@@ -295,6 +303,19 @@ function Layers({ entry }: { entry: Entry }) {
           onChange={(e) => frame(e.target.valueAsNumber)}
         />
       </label>
+      {volume &&
+        layers.thermal &&
+        metadata?.mode === "composite" &&
+        metadata.inputs &&
+        volume.length <= 8 && (
+          <button
+            onClick={() =>
+              resume({ ...metadata.inputs, initial: volume.flat(2).join(" ") })
+            }
+          >
+            Retomar quadro térmico
+          </button>
+        )}
       {volume && (
         <label>
           Plano Z · {index}
@@ -353,6 +374,10 @@ function Replay({ entry }: { entry: Entry }) {
     "motor",
     "box",
     "empic",
+    "composite",
+    "relay",
+    "transient",
+    "pair",
     "csda",
     "plasma",
     "ensemble",
@@ -432,6 +457,10 @@ function Projects({ open }: { open: (s: string) => void }) {
     "motor",
     "box",
     "empic",
+    "composite",
+    "relay",
+    "transient",
+    "pair",
     "csda",
   ];
   const [mode, change] = useState("energy");
@@ -723,7 +752,16 @@ function Projects({ open }: { open: (s: string) => void }) {
           {series && (
             <>
               <Replay key={project.entries.indexOf(series)} entry={series} />
-              <Layers entry={series} />
+              <Layers
+                entry={series}
+                resume={(payload) => {
+                  localStorage.setItem(
+                    "ark.study.inputs.composite",
+                    JSON.stringify(payload),
+                  );
+                  open("composite");
+                }}
+              />
               <select
                 aria-label="Coluna importada"
                 value={column}

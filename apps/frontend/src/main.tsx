@@ -169,6 +169,10 @@ function App() {
           <option value="concept">A.R.K. conceitual</option>
           <option value="grid">Grades de parâmetros</option>
           <option value="ac">Circuito CA e calor</option>
+          <option value="composite">Malha térmica A/B</option>
+          <option value="relay">Histerese escalar</option>
+          <option value="transient">Transiente com diodos</option>
+          <option value="pair">PIC de duas espécies</option>
           <option value="csda">Perda em materiais</option>
           <option value="mesh">Redes de circuitos CA</option>
           <option value="motor">Motor CC</option>

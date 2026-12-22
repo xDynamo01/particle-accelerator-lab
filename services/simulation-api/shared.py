@@ -1,6 +1,8 @@
 """Opt-in shared-folder coordination. Only a locally chosen JSON plan is executed."""
 
 import hashlib
+import hmac
+import json
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -39,19 +41,53 @@ def read(path):
     return data
 
 
-def publish(target, result):
+def tag(data, key):
+    body = json.dumps(
+        data, sort_keys=True, allow_nan=False, separators=(",", ":")
+    ).encode()
+    return hmac.new(key, body, "sha256").hexdigest()
+
+
+def verified(path, key):
+    raw = json.loads(read(path))
+    if not isinstance(raw, dict):
+        raise ValueError("Parte inválida.")  # noqa: TRY004 - malformed file content
+    mac = raw.pop("hmac_sha256", None)
+    if key is not None:
+        if (
+            not isinstance(mac, str)
+            or not mac.isascii()
+            or not hmac.compare_digest(mac, tag(raw, key))
+        ):
+            raise ValueError("Senha incorreta ou resultado alterado.")
+    elif mac is not None:
+        raise ValueError("Resultado de grupo em pasta aberta.")
+    return Fragment.model_validate(raw)
+
+
+def publish(target, result, key):
     tmp = target.with_suffix("." + uuid4().hex + ".tmp")
     with tmp.open("xb") as stream:
-        stream.write(result.model_dump_json().encode())
+        data = result.model_dump(mode="json")
+        if key is not None:
+            data["hmac_sha256"] = tag(data, key)
+        stream.write(json.dumps(data, allow_nan=False).encode())
     tmp.replace(target)
 
 
-def participate(path: Path, execute):
+def participate(path: Path, execute, password=""):
     plan = Plan.model_validate_json(read(path))
     signature = hashlib.sha256(
         plan.model_dump_json(exclude={"part"}).encode()
     ).hexdigest()[:20]
-    folder = path.parent / ("ARK-1.3.0-" + signature)
+    key = None
+    if password:
+        if len(password) < 12:
+            raise ValueError("Use uma senha de grupo com pelo menos 12 caracteres.")
+        key = hashlib.pbkdf2_hmac(
+            "sha256", password.encode(), ("ARK-1.4.0-" + signature).encode(), 600000
+        )
+    folder = path.parent / ("ARK-1.4.0-" + ("grupo-" if key else "") + signature)
     folder.mkdir(exist_ok=True)
     if folder.resolve().parent != path.parent.resolve():
         raise ValueError("Pasta de resultados redirecionada.")
@@ -62,11 +98,11 @@ def participate(path: Path, execute):
         with claim(folder / f"{i}.lock") as owned:
             if owned and not target.exists():
                 p = plan.model_copy(update={"part": i})
-                publish(target, Fragment(inputs=p, samples=execute(p)))
+                publish(target, Fragment(inputs=p, samples=execute(p)), key)
     paths = [folder / f"parte-{i}.json" for i in range(1, plan.parts + 1)]
     if not all(p.exists() for p in paths):
         return None
-    results = [Fragment.model_validate_json(read(p)) for p in paths]
+    results = [verified(p, key) for p in paths]
     if results[0].inputs.model_dump(exclude={"part"}) != plan.model_dump(
         exclude={"part"}
     ):
@@ -77,5 +113,9 @@ def participate(path: Path, execute):
     final = folder / "global.json"
     with claim(folder / "final.lock") as owned:
         if owned and not final.exists():
-            publish(final, summary)
+            publish(final, summary, key)
+    if not final.exists():
+        return None
+    if verified(final, key) != summary:
+        raise ValueError("Resultado global incompatível com as partes.")
     return final

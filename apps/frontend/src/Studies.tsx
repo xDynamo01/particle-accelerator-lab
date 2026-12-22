@@ -1,3 +1,4 @@
+import { voxelize } from "./voxel";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   FolderOpen,
@@ -119,6 +120,13 @@ export function Plot({
     </div>
   );
 }
+function fieldValue(value: number, low: number, high: number) {
+  if (low === high) return fmt(value, 6);
+  const span = Math.abs(high - low);
+  const magnitude = Math.max(Math.abs(low), Math.abs(high));
+  const digits = Math.max(3, Math.ceil(Math.log10(magnitude / span)) + 2);
+  return digits > 14 ? String(value) : fmt(value, digits);
+}
 export function Heat({
   matrix,
   peak,
@@ -184,7 +192,8 @@ export function Heat({
         }
       />
       <small>
-        {fmt(min)} a {fmt(peak)} {unit} · escala √
+        {fieldValue(min, min, peak)} a {fieldValue(peak, min, peak)} {unit} ·
+        escala √
       </small>
     </div>
   );
@@ -1236,6 +1245,25 @@ type LabResult = Data & {
   branches: (number | string)[][];
 };
 function measurements(r: LabResult, mode: string): Record<string, number> {
+  const last = r.samples.at(-1)!;
+  if (mode === "relay")
+    return {
+      "Perda · J/m³": r.loss,
+      "B final · T": last[3],
+      "ΔM · A/m": last[2] - r.samples[0][2],
+    };
+  if (mode === "pair")
+    return {
+      "Deriva · %": 100 * r.drift,
+      "Momento final": last[5],
+      "Energia final": last[4],
+    };
+  if (mode === "transient")
+    return {
+      "Sonda final · V": last[1],
+      "Σ |I diodos| · A": last[2],
+      "Resíduo nodal · A": r.error,
+    };
   if (mode === "mesh")
     return {
       "Tensão na sonda · V": r.samples[40][1],
@@ -1250,7 +1278,7 @@ function measurements(r: LabResult, mode: string): Record<string, number> {
       "Rendimento · %": r.efficiency * 100,
       "Resíduo · J": r.error,
     };
-  if (mode === "box")
+  if (mode === "box" || mode === "composite")
     return {
       "Pico · K": r.peak,
       "Calor removido · J": r.samples.at(-1)![3],
@@ -1382,7 +1410,14 @@ const motor: Spec = {
     </>
   ),
 };
-function VolumeView({ r }: { r: LabResult }) {
+function VolumeView({
+  r,
+  restart,
+}: {
+  r: LabResult;
+  restart?: (inputs: Input) => void;
+}) {
+  const ab = r.model === "composite-fv/1";
   const [frame, set] = useState(1),
     [cut, z] = useState(0.5),
     [fraction, level] = useState(0.5);
@@ -1392,8 +1427,12 @@ function VolumeView({ r }: { r: LabResult }) {
     n = v.length,
     k = Math.round(cut * (n - 1)),
     row = r.samples[r.indices?.[frame] ?? frame];
-  const min = thermal ? Number(r.inputs.ambient) : 0,
-    peak = thermal ? row[1] : row[2],
+  const min = ab
+      ? Math.min(...v.flat(2))
+      : thermal
+        ? Number(r.inputs.ambient)
+        : 0,
+    peak = ab ? Math.max(...v.flat(2)) : thermal ? row[1] : row[2],
     iso = min + (peak - min) * fraction,
     unit = thermal ? "K" : "T";
   const matrix = v[0].map((_, j) => v.map((x) => x[j][k]));
@@ -1401,19 +1440,28 @@ function VolumeView({ r }: { r: LabResult }) {
     <>
       <Readings r={r} mode={thermal ? "box" : "empic"} />
       <div className="limits">
-        {thermal
-          ? "Seis faces à temperatura ambiente. Fonte central distribuída e perfil inicial senoidal."
-          : "Lado " +
-            fmt(r.length) +
-            " m · " +
-            (Math.abs(1 - r.omega / r.reference) > 0.03 ||
-            r.drift > 0.02 ||
-            r.error > 1e-8
-              ? "Refine a malha ou reduza o passo. Diagnóstico fora da tolerância."
-              : "Erro de frequência ≤ 3% e deriva ≤ 2%.")}{" "}
+        {ab
+          ? "Faces expostas com convecção. Vazios exibidos à temperatura ambiente."
+          : thermal
+            ? "Seis faces à temperatura ambiente. Fonte central distribuída e perfil inicial senoidal."
+            : "Lado " +
+              fmt(r.length) +
+              " m · " +
+              (Math.abs(1 - r.omega / r.reference) > 0.03 ||
+              r.drift > 0.02 ||
+              r.error > 1e-8
+                ? "Refine a malha ou reduza o passo. Diagnóstico fora da tolerância."
+                : "Erro de frequência ≤ 3% e deriva ≤ 2%.")}{" "}
         Tempo {fmt(row[0])} s
       </div>
       <Scrub index={frame} set={set} total={frames.length - 1} />
+      {restart && (
+        <button
+          onClick={() => restart({ ...r.inputs, initial: v.flat(2).join(" ") })}
+        >
+          Continuar deste quadro
+        </button>
+      )}
       <div className="study-grid">
         <div>
           <h3>{thermal ? "Temperatura" : "Módulo de B"} · plano XY</h3>
@@ -1432,20 +1480,26 @@ function VolumeView({ r }: { r: LabResult }) {
         </div>
         <div>
           <h3>
-            Superfície · {fmt(iso)} {unit}
+            Superfície · {fieldValue(iso, min, peak)} {unit}
           </h3>
           {peak > min ? (
             <Isosurface
               volume={v}
               level={iso}
               dimensions={
-                thermal
+                ab
                   ? [
-                      Number(r.inputs.length),
-                      Number(r.inputs.width),
-                      Number(r.inputs.height),
+                      n * Number(r.inputs.pitch),
+                      n * Number(r.inputs.pitch),
+                      n * Number(r.inputs.pitch),
                     ]
-                  : undefined
+                  : thermal
+                    ? [
+                        Number(r.inputs.length),
+                        Number(r.inputs.width),
+                        Number(r.inputs.height),
+                      ]
+                    : undefined
               }
             />
           ) : (
@@ -1565,7 +1619,130 @@ const csda: Spec = {
     );
   },
 };
+const composite: Spec = {
+  title: "Condução em malha A/B",
+  blurb:
+    "Exemplo didático com potência total distribuída em A. Ponto indica vazio. X varia dentro de cada linha, Y entre linhas e Z entre planos (2³ a 8³). A bancada aproxima solenoides e espiras por cilindros maciços A e tubos, câmaras cilíndricas, emissores e detectores por B. A tem prioridade. Confira a máscara e informe as propriedades.",
+  fields: [
+    ["mask", "Malha · A, B ou ponto", "AAABBB\n".repeat(36).trim()],
+    ["pitch", "Célula · m", 0.01],
+    ["power", "Fonte A · W", 8],
+    ["ka", "k A · W/(m·K)", 10],
+    ["kb", "k B · W/(m·K)", 1],
+    ["ca", "C A · J/(m³·K)", 2e6],
+    ["cb", "C B · J/(m³·K)", 1e6],
+    ["ambient", "Ambiente · K", 300],
+    ["film", "Convecção · W/(m²·K)", 10],
+    ["duration", "Duração · s", 60],
+    [
+      "initial",
+      "Estado inicial · uniform ou quadro em K (Z varia primeiro)",
+      "uniform",
+    ],
+  ],
+  render: (d) => <VolumeView r={d as LabResult} />,
+};
+const relay: Spec = {
+  title: "Histerese escalar",
+  blurb:
+    "Exemplo didático com 41 relés simétricos com limiares entre 0,5 e 1,5 Hc. Preparação em saturação negativa seguida pelo mínimo do campo. A perda soma as inversões após a preparação.",
+  fields: [
+    ["amplitude", "Amplitude · A/m", 200],
+    ["coercivity", "Hc médio · A/m", 60],
+    ["saturation", "Ms · A/m", 1e5],
+    ["bias", "Deslocamento · A/m", 0],
+    ["cycles", "Ciclos", 2],
+  ],
+  render: (d) => (
+    <>
+      <Readings r={d as LabResult} mode="relay" />
+      <div className="study-grid">
+        <Plot
+          series={d.samples.map((r) => [r[1], r[3]])}
+          column={1}
+          title="Laço B (T) × H (A/m)"
+          time="H · A/m"
+        />
+        <Plot
+          series={d.samples}
+          column={4}
+          title="Dissipação · J/m³"
+          time="Ciclos"
+          color="#ffb000"
+        />
+      </div>
+    </>
+  ),
+};
+const transient: Spec = {
+  title: "Transiente com diodos",
+  blurb:
+    "Exemplo didático com degrau CC e capacitores descarregados. Digite nome, nó inicial, nó final e valor em SI. R, C, V, I ou D (corrente de saturação em A, ânodo primeiro). Terra no nó 0. Euler implícito com Newton. Refine o passo para conferir o resultado.",
+  fields: [
+    ["netlist", "Ramos CC", "V1 1 0 1\nR1 1 2 1000\nC1 2 0 1e-6\nD1 2 0 1e-12"],
+    ["probe", "Nó da sonda", 2],
+    ["scale", "nVT · V", 0.026],
+    ["duration", "Duração · s", 0.006],
+    ["steps", "Passos", 240],
+  ],
+  render: (d) => (
+    <>
+      <Readings r={d as LabResult} mode="transient" />
+      <div className="study-grid">
+        <Plot series={d.samples} column={1} title="Sonda · V" />
+        <Plot
+          series={d.samples}
+          column={2}
+          title="Soma de |I| nos diodos · A"
+          color="#ffb000"
+        />
+      </div>
+    </>
+  ),
+};
+const pair: Spec = {
+  title: "PIC eletrostático de duas espécies",
+  blurb:
+    "Exemplo didático em domínio periódico 1D com velocidades térmicas normalizadas por ωpe/k, 32 partículas por espécie e célula. Unidades de energia por elétron em me(ωpe/k)². Sem colisões ou reações.",
+  fields: [
+    ["ratio", "Massa positiva / me", 25],
+    ["electron", "Dispersão negativa", 0.05],
+    ["ion", "Dispersão positiva", 0.01],
+    ["amplitude", "Deslocamento × k", 0.01],
+    ["cells", "Células", 64],
+    ["step", "Δt × ωpe", 0.04],
+    ["steps", "Passos", 400],
+  ],
+  render: (d) => (
+    <>
+      <Readings r={d as LabResult} mode="pair" />
+      {(d as LabResult).drift > 0.02 && (
+        <p role="alert">Deriva acima de 2%. Refine a discretização.</p>
+      )}
+      <div className="study-grid">
+        {[
+          "Campo · modo fundamental",
+          "Cinética negativa",
+          "Cinética positiva",
+          "Energia total",
+        ].map((title, i) => (
+          <Plot
+            key={title}
+            series={d.samples}
+            column={i + 1}
+            time="ωpe t"
+            title={title}
+          />
+        ))}
+      </div>
+    </>
+  ),
+};
 const specs: Record<string, Spec> = {
+  composite,
+  relay,
+  transient,
+  pair,
   csda,
   mesh,
   motor,
@@ -1631,7 +1808,18 @@ function indicators(mode: string, d: Data): Record<string, number | undefined> {
   };
   if (mode === "csda")
     return { ...metrics, "Percurso · g/cm²": last[0], "Perda · MeV": last[3] };
-  if (["motor", "mesh", "box", "empic"].includes(mode))
+  if (
+    [
+      "motor",
+      "mesh",
+      "box",
+      "empic",
+      "relay",
+      "transient",
+      "pair",
+      "composite",
+    ].includes(mode)
+  )
     return { ...metrics, ...measurements(d as LabResult, mode) };
   if (mode === "ac") {
     const r = d as AC;
@@ -1851,6 +2039,23 @@ export default function Studies({
       ]),
     );
   };
+  function multiline(k: string) {
+    return ["values", "initial"].includes(k)
+      ? 16000
+      : k === "netlist"
+        ? 2400
+        : k === "mask"
+          ? 1200
+          : 0;
+  }
+  function preload(values: Input) {
+    localStorage.setItem(draftKey, JSON.stringify(values));
+    fill(values);
+    show(undefined);
+    key((n) => n + 1);
+    edit(false);
+    warn("");
+  }
   function saveInputs() {
     if (!form.current?.reportValidity()) return;
     const blob = new Blob(
@@ -1891,8 +2096,7 @@ export default function Studies({
               ? Number.isFinite(x)
               : typeof x === "string" &&
                 x.trim().length > 0 &&
-                x.length <=
-                  (k === "values" ? 16000 : k === "netlist" ? 2400 : 300)) &&
+                x.length <= (multiline(k) || 300)) &&
             (!allowed || allowed.includes(x))
           );
         })
@@ -1988,6 +2192,26 @@ export default function Studies({
           void execute("/" + mode, inputs);
         }}
       >
+        {mode === "composite" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              try {
+                const { skipped, ...geometry } = voxelize(
+                  useScene.getState().parts,
+                );
+                preload({ ...readInputs(form.current!), ...geometry });
+                if (skipped)
+                  warn("Peças visíveis sem representação na malha: " + skipped);
+              } catch (e) {
+                warn(String(e));
+              }
+            }}
+          >
+            Gerar malha da bancada
+          </button>
+        )}
         {mode === "ac" && (
           <button
             type="button"
@@ -2070,20 +2294,15 @@ export default function Studies({
                 ? Object.keys(species ?? {})
                 : null);
             return (
-              <label
-                key={k}
-                className={
-                  k === "values" || k === "netlist" ? "netlist" : undefined
-                }
-              >
+              <label key={k} className={multiline(k) ? "netlist" : undefined}>
                 {label}
-                {k === "values" || k === "netlist" ? (
+                {multiline(k) ? (
                   <textarea
                     spellCheck={false}
                     rows={8}
                     required
                     name={k}
-                    maxLength={k === "values" ? 16000 : 2400}
+                    maxLength={multiline(k)}
                     defaultValue={draft?.[k] ?? result?.inputs[k] ?? v}
                   />
                 ) : choices ? (
@@ -2212,7 +2431,14 @@ export default function Studies({
               ))}
             </div>
             <Compare mode={mode} a={result} rows={rows} />
-            {spec.render(result)}
+            {mode === "composite" ? (
+              <VolumeView
+                r={result as LabResult}
+                restart={busy ? undefined : preload}
+              />
+            ) : (
+              spec.render(result)
+            )}
             {mode === "concept" && (
               <button
                 disabled={dirty || busy}

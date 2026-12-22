@@ -28,3 +28,7 @@ Execute uv run python benchmarks/advanced.py para gerar ADVANCED.md. Há doze co
 
 ## Versão 1.3.0
 MULTIPHYSICS.md apresenta 12 comparações adicionais de tensão, potência, velocidade, energia, temperatura, frequência e lei de Gauss. O refinamento de 8 para 16 intervalos reduz por fator maior que 3,8 o erro central da difusão sem fonte. No PIC eletromagnético verificamos a redução do erro de frequência nas grades 8, 12 e 16 por eixo nos modos X e XYZ. O retorno do estado intermediário deve reproduzir as amostras e os volumes. O detector é verificado contra movimento circular e retorno sob aceleração constante. O modelo de perda é verificado com funções constante e linear, cujas integrais são conhecidas. Essa verificação não atribui propriedades experimentais a um material.
+
+
+## 1.4.0
+MULTIPHYSICS.md inclui 12 verificações adicionais. A célula A isolada de 2 J/K recebe 10 J. No bloco misto mede-se o maior resíduo de energia. No banco de relés compara-se uma oscilação saturada à área analítica e à magnetização remanente. O circuito RC é amostrado em uma constante de tempo com 500 passos e o diodo é conferido pela inversão analítica da corrente. O PIC frio usa amplitude 0,001 e razão de massas 25. O desvio é o máximo em 311 amostras, normalizado pela amplitude. No caso térmico verificam-se momento, deriva e as duas energias iniciais. Os critérios são numéricos e não substituem calibração experimental.

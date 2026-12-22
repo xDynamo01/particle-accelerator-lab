@@ -17,9 +17,6 @@ jobs:
       - run: uv run mypy services
       - run: npm run lint
       - run: npm test
-      - run: npm run build
-      - run: npm run e2e
-      - run: npm run e2e -- physics.spec.ts --browser=firefox
       - run: uv run python benchmarks/validate.py
       - run: uv run python benchmarks/fields.py
       - run: uv run python benchmarks/geometry.py
@@ -27,5 +24,8 @@ jobs:
       - run: uv run python benchmarks/advanced.py
       - run: uv run python benchmarks/multiphysics.py
 
+      - run: npm run build
+      - run: npm run e2e
+      - run: npm run e2e -- physics.spec.ts accessibility.spec.ts advanced.spec.ts --browser=firefox
       - run: ./apps/desktop/build.ps1 -ReuseWeb
       - run: ./apps/desktop/smoke.ps1

@@ -7,6 +7,7 @@ import concept
 import coupled
 import energy
 import ensemble
+import extensions
 import machines
 import numpy as np
 import pic
@@ -18,6 +19,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 router = APIRouter(prefix="/api/v1/grid")
 models: dict[str, type[BaseModel]] = {
+    "composite": extensions.Composite,
+    "relay": extensions.Relay,
+    "transient": extensions.Transient,
+    "pair": extensions.Pair,
     "mesh": machines.Mesh,
     "motor": machines.Motor,
     "box": volumes.Box,
@@ -32,6 +37,10 @@ models: dict[str, type[BaseModel]] = {
     "network": coupled.Network,
 }
 solvers = {
+    "composite": extensions.composite,
+    "relay": extensions.relay,
+    "transient": extensions.transient,
+    "pair": extensions.pair,
     "mesh": machines.circuit,
     "motor": machines.motor,
     "box": volumes.heat,
@@ -46,6 +55,10 @@ solvers = {
     "network": coupled.simulate,
 }
 axes = {
+    "composite": ["power", "film", "kb"],
+    "relay": ["amplitude", "coercivity"],
+    "pair": ["ratio", "electron", "ion"],
+    "transient": ["duration", "scale"],
     "mesh": ["frequency", "span"],
     "motor": ["voltage", "load", "knee", "resistance"],
     "box": ["power", "duration", "conductivity"],
@@ -64,6 +77,10 @@ axes = {
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
     mode: Literal[
+        "composite",
+        "relay",
+        "transient",
+        "pair",
         "mesh",
         "motor",
         "box",
@@ -111,6 +128,18 @@ class Plan(BaseModel):
 
 def evaluate(mode, d):
     r = solvers[mode](d)
+    if mode == "composite":
+        return -r["peak"], r["error"], True
+    if mode == "relay":
+        return (
+            -r["loss"],
+            abs(r["samples"][-1][2] - r["samples"][0][2]),
+            r["samples"][-1][2] == r["samples"][0][2],
+        )
+    if mode == "pair":
+        return -r["drift"], abs(r["samples"][-1][5]), r["drift"] <= 0.02
+    if mode == "transient":
+        return r["samples"][-1][1], r["error"], True
     if mode == "energy":
         return (
             -r["peak_temperature"],

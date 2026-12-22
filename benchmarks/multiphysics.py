@@ -5,6 +5,7 @@ import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "services" / "simulation-api"))
+import extensions as ex
 import machines
 import volumes
 
@@ -35,8 +36,59 @@ def main():
                 (wave + " · Gauss", r["error"], 0.0, 1e-10),
             ]
         )
+    single = ex.composite(ex.Composite(mask="A.......", film=0, power=1, duration=10))
+    mix = ex.composite(ex.Composite())
+    closed = ex.relay(ex.Relay(cycles=1))
+    rc = ex.transient(
+        ex.Transient(
+            netlist="V1 1 0 1\nR1 1 2 1000\nC1 2 0 1e-6", duration=0.001, steps=500
+        )
+    )
+    diode = ex.transient(ex.Transient(netlist="I1 0 2 0.001\nD1 2 0 1e-12"))
+    warm = ex.pair(ex.Pair())
+    cold = np.array(
+        ex.pair(ex.Pair(electron=0, ion=0, amplitude=0.001, step=0.02, steps=310))[
+            "samples"
+        ]
+    )
+    cases.extend(
+        [
+            ("Célula isolada · K", single["peak"], 305.0, 1e-9),
+            ("Malha A/B · resíduo J", mix["error"], 0.0, 1e-7),
+            ("Laço · perda J/m³", closed["loss"], 4 * ex.mu_0 * 1e5 * 60, 1e-9),
+            ("Remanência · A/m", closed["samples"][150][2], 1e5, 1e-6),
+            ("RC · V", rc["samples"][-1][1], 1 - np.exp(-1), 0.0004),
+            ("Diodo · V", diode["samples"][-1][1], 0.026 * np.log1p(1e9), 1e-8),
+            ("Diodo · resíduo A", diode["error"], 0.0, 1e-10),
+            (
+                "PIC frio · erro máximo de E / amplitude",
+                np.max(abs(cold[:, 1] / 0.001 - np.cos(np.sqrt(1.04) * cold[:, 0]))),
+                0.0,
+                0.015,
+            ),
+            ("PIC térmico · deriva", warm["drift"], 0.0, 0.02),
+            (
+                "PIC térmico · momento máximo",
+                max(abs(r[5]) for r in warm["samples"]),
+                0.0,
+                1e-10,
+            ),
+            (
+                "Cinética inicial dos elétrons",
+                warm["samples"][0][2],
+                0.05**2 / 2,
+                1e-12,
+            ),
+            (
+                "Cinética inicial dos íons",
+                warm["samples"][0][3],
+                25 * 0.01**2 / 2,
+                1e-12,
+            ),
+        ]
+    )
     lines = [
-        "# Circuitos, motor, calor 3D e PIC eletromagnético",
+        "# Circuitos, motor, calor 3D, PIC e histerese",
         "",
         "Erros absolutos. Bloco em 24 intervalos e PIC em 16 células por eixo. Frequência dividida pela referência contínua.",
         "",

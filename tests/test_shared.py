@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+import pytest
 from grid import Fragment, Plan, simulate
 from shared import participate
 
@@ -36,16 +37,17 @@ def test_workers(tmp_path):
     assert result.samples == simulate(result.inputs)["samples"]
 
 
-def run_worker(path, sync, results):
+def run_worker(path, sync, results, password):
     def compute(plan):
         results.put(plan.part)
         sync.wait(timeout=25)
         return simulate(plan)["samples"]
 
-    participate(path, compute)
+    participate(path, compute, password)
 
 
-def test_processes(tmp_path):
+@pytest.mark.parametrize("password", ["", "synthetic test group"])
+def test_processes(tmp_path, password):
     import multiprocessing
 
     ctx = multiprocessing.get_context("spawn")
@@ -65,7 +67,8 @@ def test_processes(tmp_path):
     barrier = ctx.Barrier(2)
     results = ctx.Queue()
     workers = [
-        ctx.Process(target=run_worker, args=(path, barrier, results)) for _ in range(2)
+        ctx.Process(target=run_worker, args=(path, barrier, results, password))
+        for _ in range(2)
     ]
     for proc in workers:
         proc.start()
@@ -77,5 +80,9 @@ def test_processes(tmp_path):
         assert proc.exitcode == 0
     assert sorted(results.get(timeout=3) for _ in workers) == [1, 2]
     out = next(tmp_path.glob("ARK-*/global.json"))
+    assert (
+        participate(path, lambda p: pytest.fail("unexpected recomputation"), password)
+        == out
+    )
     combined = Fragment.model_validate_json(out.read_bytes())
     assert combined.samples == simulate(combined.inputs)["samples"]
