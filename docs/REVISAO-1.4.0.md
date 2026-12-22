@@ -1,11 +1,11 @@
-# A.R.K. Research Studio 1.4.0
+# Particle Accelerator Lab 1.4.0
 
 O laboratório local para Windows x64 ganhou quatro estudos, retomada térmica e verificação de resultados por grupo. Os exemplos iniciais usam parâmetros didáticos. Os resultados são verificações numéricas dentro das hipóteses de cada modelo. Para consultar as equações e fontes, abra PHYSICS_MODELS.md.
 
 ## Instalação e compatibilidade
 
 1. Encerre o controlador antigo e faça uma cópia da pasta de dados. Confira o SHA-256 contra o arquivo recebido de uma fonte confiável. Extraia todo o ZIP em uma pasta nova. Mantenha a versão antiga até verificar seus arquivos.
-2. Abra ARK.exe e mantenha o controlador aberto. O navegador precisa de WebGL 2. O laboratório usa uma porta local e grava rascunhos no navegador. O histórico fica no SQLite do perfil.
+2. Abra Particle Accelerator Lab.exe e mantenha o controlador aberto. O navegador precisa de WebGL 2. O laboratório usa uma porta local e grava rascunhos no navegador. O histórico fica no SQLite do perfil.
 3. O formato dos registros existentes foi mantido. Em uma cópia isolada da base de testes 1.3.0, a reprodução das amostras de rede CA, motor, bloco térmico, PIC eletromagnético e perda contínua coincidiu integralmente. Nenhum banco pessoal foi usado nos testes.
 
 ## Como avaliar os estudos

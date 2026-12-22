@@ -1,4 +1,4 @@
-# Revisão de A.R.K. Research Studio 1.0.1
+# Revisão de Particle Accelerator Lab 1.0.1
 
 A revisão da 1.0.0 identificou diferenças entre os marcos entregues e o conjunto completo de funcionalidades descritas em SPEC.md. A versão revisada mantém os estudos independentes e amplia a bancada. Os modelos têm domínios restritos. Um teste aprovado de software não valida um dispositivo físico.
 

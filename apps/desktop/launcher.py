@@ -4,9 +4,9 @@ import json
 import logging
 import multiprocessing
 import os
+import subprocess
 import sys
 import tkinter as tk
-import webbrowser
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from threading import Thread
@@ -31,6 +31,24 @@ logging.basicConfig(
     ],
     format="%(asctime)s %(levelname)s %(message)s",
 )
+
+
+def native_window(url):
+    try:
+        _native_window(url)
+    except Exception:
+        logger.exception("Falha na janela desktop")
+        raise
+
+
+def _native_window(url):
+    import webview
+
+    webview.settings["ALLOW_DOWNLOADS"] = True
+    webview.create_window(
+        "Particle Accelerator Lab", url, width=1440, height=900, min_size=(950, 650)
+    )
+    webview.start(gui="edgechromium", private_mode=False, storage_path=str(home / "webview"))
 
 
 def launch():
@@ -108,8 +126,17 @@ def launch():
     status = ttk.Label(body, text="Iniciando serviço local…", wraplength=380)
     status.pack(anchor="w", pady=12)
 
+    native = None
+
     def show():
-        webbrowser.open(url)
+        nonlocal native
+        if native is None or native.poll() is not None:
+            command = (
+                [sys.executable]
+                if getattr(sys, "frozen", False)
+                else [sys.executable, __file__]
+            )
+            native = subprocess.Popen([*command, "--native-window", url])
 
     button = ttk.Button(body, text="Abrir laboratório", command=show, state="disabled")
     button.pack(fill="x")
@@ -173,7 +200,7 @@ def launch():
     )
     share.pack(fill="x", pady=5)
     auto = tk.BooleanVar(value=bool(prefs.get("auto", True)))
-    ttk.Checkbutton(body, text="Abrir navegador ao iniciar", variable=auto).pack(
+    ttk.Checkbutton(body, text="Abrir janela ao iniciar", variable=auto).pack(
         anchor="w"
     )
     line = ttk.Frame(body)
@@ -185,7 +212,9 @@ def launch():
 
     def save():
         if not value.get().isdecimal() or not 1024 <= int(value.get()) <= 65535:
-            messagebox.showerror("A.R.K.", "Informe uma porta de 1024 a 65535.")
+            messagebox.showerror(
+                "Particle Accelerator Lab", "Informe uma porta de 1024 a 65535."
+            )
             return
         settings.write_text(
             json.dumps({"port": int(value.get()), "auto": auto.get()}), encoding="utf8"
@@ -196,6 +225,9 @@ def launch():
 
     def close():
         closing.set()
+        if native is not None and native.poll() is None:
+            native.terminate()
+            native.wait(timeout=5)
         server.should_exit = True
         root.destroy()
 
@@ -232,11 +264,15 @@ def launch():
 
 if __name__ == "__main__":
     try:
-        launch()
+        if "--native-window" in sys.argv:
+            native_window(sys.argv[sys.argv.index("--native-window") + 1])
+        else:
+            launch()
     except Exception:
         logger.exception("Startup")
         if "--headless" not in sys.argv:
             messagebox.showerror(
-                "A.R.K.", f"Falha ao iniciar. Consulte {home / 'ark.log'}"
+                "Particle Accelerator Lab",
+                f"Falha ao iniciar. Consulte {home / 'ark.log'}",
             )
         sys.exit(1)

@@ -1,4 +1,4 @@
-# Revisão do A.R.K. Research Studio 1.2.0
+# Revisão do Particle Accelerator Lab 1.2.0
 
 Esta revisão acompanha os itens de REVISAO-1.1.0.md. Os estudos têm domínios de validade próprios. Consulte PHYSICS_MODELS.md para equações e hipóteses e ADVANCED.md para medições.
 
@@ -11,7 +11,7 @@ Esta revisão acompanha os itens de REVISAO-1.1.0.md. Os estudos têm domínios 
 | Partículas | Em Conjunto de partículas, experimente Reflexão com campos uniformes e uma taxa de colisões entre pares. | A integração verifica o limite clássico e o passo. Os testes conferem a conservação do momento e da energia em colisões e o trabalho com impactos nas paredes. |
 | Plasma 3D | Escolha cargas positivas fixas, prótons ou pósitrons. Compare o modo X em 12 e 16 células por eixo. | Em 12 células a deriva superou a tolerância de 2% para espécies móveis. Em 16 ficou abaixo de 1,6% nos casos de referência. A interface indica resolução insuficiente quando os critérios falham. |
 | Onda transversal | Abra Onda eletromagnética. Compare os campos, a densidade de corrente, a frequência e a energia. | A frequência foi medida por cruzamentos de zero para três números de onda. O erro caiu com o refinamento temporal. |
-| Projetos | Importe um HDF5 do A.R.K. Visualize a série e as camadas disponíveis. Reabra separadamente a montagem ou as entradas reconhecidas. | Foi usada uma cópia de um banco de teste da 1.1.0. Uma trajetória retornou a montagem e seis estudos retornaram entradas e séries. Foram lidos potencial 3D, densidade, campo e espaço de fase. Os seis estudos geraram CSV, HDF5 e Markdown. |
+| Projetos | Importe um HDF5 do Particle Accelerator Lab Visualize a série e as camadas disponíveis. Reabra separadamente a montagem ou as entradas reconhecidas. | Foi usada uma cópia de um banco de teste da 1.1.0. Uma trajetória retornou a montagem e seis estudos retornaram entradas e séries. Foram lidos potencial 3D, densidade, campo e espaço de fase. Os seis estudos geraram CSV, HDF5 e Markdown. |
 | Recuperação | A fila retoma estudos pendentes ao reiniciar o serviço. | O conjunto inclui estados dos geradores aleatórios por espécie. As amostras retomadas coincidiram com as originais para conjunto, plasma 1D e PIC. |
 | Grades | Escolha um dos oito modelos, salve um plano com várias partes em pasta confiável e use Participar de grade compartilhada no controlador de cada participante. Abra global.json em Unir resultados. | Duas threads e, em outro teste, dois processos independentes dividiram as partes em uma máquina. A classificação reunida foi igual à integral. Veja ADR/003-shared.md. |
 

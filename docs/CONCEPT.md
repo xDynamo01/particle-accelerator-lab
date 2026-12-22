@@ -1,6 +1,6 @@
-# A.R.K. conceitual
+# Particle Accelerator Lab conceitual
 
-Em Ambiente escolha A.R.K. conceitual. Os valores iniciais ilustram uma hipótese. Para avaliar uma potência térmica de um modelo externo, informe o valor em W, sua referência, revisão e condições no campo Fonte e uma incerteza relativa entre 0 e 1. Sem referência verificável trate tudo como hipótese. Não se calcula taxa de reação, ignição ou ganho nuclear. A API exige calor explícito, inclusive para zero.
+Em Ambiente escolha Particle Accelerator Lab conceitual. Os valores iniciais ilustram uma hipótese. Para avaliar uma potência térmica de um modelo externo, informe o valor em W, sua referência, revisão e condições no campo Fonte e uma incerteza relativa entre 0 e 1. Sem referência verificável trate tudo como hipótese. Não se calcula taxa de reação, ignição ou ganho nuclear. A API exige calor explícito, inclusive para zero.
 
 ## Campo
 

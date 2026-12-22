@@ -1,10 +1,10 @@
-# A.R.K. Research Studio 1.3.0
+# Particle Accelerator Lab 1.3.0
 
 A revisão aborda as limitações registradas em REVISAO-1.2.0.md. O programa é um laboratório numérico local. Os ensaios verificam os modelos dentro das hipóteses de PHYSICS_MODELS.md e não validam equipamentos reais.
 
 ## Roteiro de avaliação
 
-1. Faça uma cópia da pasta de dados da versão anterior. Extraia o novo ZIP em outra pasta, abra ARK.exe e mantenha a janela do controlador aberta. O navegador precisa de WebGL 2.
+1. Faça uma cópia da pasta de dados da versão anterior. Extraia o novo ZIP em outra pasta, abra Particle Accelerator Lab.exe e mantenha a janela do controlador aberta. O navegador precisa de WebGL 2.
 2. Em Redes de circuitos CA, execute o exemplo e confira a tabela central. Cada linha da entrada descreve um ramo. Use a primeira letra R, L, C, V ou I seguida de um identificador, dois nós e um valor positivo em SI. Fontes aceitam também a fase em graus. Reserve o nó 0 para referência. O ambiente aceita até 64 ramos. Circuito CA e calor continua disponível para o estudo em série ligado à bancada.
 3. Em Motor CC, altere a escala de saturação e compare corrente de partida, fluxo, velocidade, perdas e trabalho útil. A saturação reversível representa uma hipótese de fluxo da armadura. A carga é viscosa.
 4. Em Condução 3D, avance no tempo e mova o plano Z e a superfície de nível. O modelo resolve as três dimensões de um bloco homogêneo com seis faces à temperatura especificada. O pico inicial é um excesso sobre a temperatura das faces. A potência adicional é distribuída na região central.
@@ -32,6 +32,6 @@ Consulte MULTIPHYSICS.md, TESTING.md e SCIENTIFIC_VALIDATION.md para repetir os 
 
 - Os estudos novos são especializados. A geometria não gera automaticamente circuitos, volumes térmicos e materiais reais. A análise nodal é linear e senoidal. A lei de fluxo não modela histerese geral. O bloco não resolve geometrias livres ou interfaces de múltiplos materiais. Peças sem equações próprias continuam ilustrativas ou associadas a nós térmicos.
 - O PIC eletromagnético foi validado para ondas frias de baixa amplitude, domínio periódico e fundo positivo imóvel. Não é um solver cinético geral de plasma quente ou reativo. Os estudos de colisões e frenagem não determinam seções de choque reais. Não há previsão de produção nuclear, ignição, confinamento ou ganho de fusão.
-- A recuperação HDF5 cobre arquivos A.R.K. compatíveis, sujeitos a limites de tamanho. A reprodução inicia com os parâmetros salvos, sem retomar um instante arbitrário do arquivo. Os pontos de recuperação internos da fila são separados. Os estudos de cálculo curto reiniciam a partir das entradas.
+- A recuperação HDF5 cobre arquivos Particle Accelerator Lab compatíveis, sujeitos a limites de tamanho. A reprodução inicia com os parâmetros salvos, sem retomar um instante arbitrário do arquivo. Os pontos de recuperação internos da fila são separados. Os estudos de cálculo curto reiniciam a partir das entradas.
 - Os trabalhadores de grade foram verificados em processos no mesmo computador. Não houve segunda máquina. O recálculo confere resultados, sem autenticar participantes. A pasta deve ser confiável e oferecer bloqueio de arquivos e renomeação atômica.
 - A validação foi local no Windows x64. Não havia remoto Git nem certificado de assinatura no repositório pessoal consultado. A versão portátil não tem assinatura digital. CI remota e certificação formal de acessibilidade permanecem externas à verificação local.

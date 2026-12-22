@@ -166,7 +166,7 @@ function App() {
           <option value="ensemble">Conjunto de partículas</option>
           <option value="plasma">Plasma eletrostático</option>
           <option value="energy">Energia e calor</option>
-          <option value="concept">A.R.K. conceitual</option>
+          <option value="concept">Particle Accelerator Lab conceitual</option>
           <option value="grid">Grades de parâmetros</option>
           <option value="ac">Circuito CA e calor</option>
           <option value="composite">Malha térmica A/B/C</option>

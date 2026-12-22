@@ -14,11 +14,11 @@ Um laboratório computacional para montar experimentos virtuais com aceleradores
 ![Estudo térmico tridimensional](docs/images/thermal.png)
 ![Estudo de histerese](docs/images/hysteresis.png)
 
-As imagens são capturas de versões anteriores da aplicação e podem apresentar o nome anterior A.R.K. A documentação técnica conserva esse nome em registros históricos.
+As imagens mostram a interface da versão atual.
 
 ## Windows
 
-Baixe o pacote portátil na página de releases, extraia todos os arquivos e execute o aplicativo. Na pasta de desenvolvimento, `Particle Accelerator Lab.exe` precisa da pasta `_internal` ao lado. O aplicativo abre no navegador e requer WebGL 2. Mantenha o controlador aberto durante o uso.
+Baixe o pacote portátil na página de releases, extraia todos os arquivos e execute o aplicativo. Na pasta de desenvolvimento, `Particle Accelerator Lab.exe` precisa da pasta `_internal` ao lado. O aplicativo abre em uma janela própria com Microsoft Edge WebView2. Mantenha o controlador aberto durante o uso.
 
 ## Desenvolvimento
 

@@ -750,7 +750,7 @@ function Projects({ open }: { open: (s: string) => void }) {
             </label>
           </fieldset>
           <small>
-            Importe somente arquivos A.R.K. de origem confiável. São importadas
+            Importe somente arquivos Particle Accelerator Lab de origem confiável. São importadas
             as séries, as camadas disponíveis e as entradas compatíveis. O
             histórico permanece intacto.
           </small>

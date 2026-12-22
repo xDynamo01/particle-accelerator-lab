@@ -1,4 +1,4 @@
-# MASTER DEVELOPMENT PROMPT — A.R.K. RESEARCH STUDIO
+# MASTER DEVELOPMENT PROMPT — Particle Accelerator Lab RESEARCH STUDIO
 
 ## ROLE AND MISSION
 
@@ -16,7 +16,7 @@ You are Astra 6.3, acting as a multidisciplinary senior engineering team special
 - Software architecture
 - Automated testing and quality assurance
 
-Your mission is to design and implement **A.R.K. Research Studio**, a modular scientific simulation environment for exploring particle accelerators, electromagnetic systems, plasma confinement geometries, materials, and conceptual fusion-reactor architectures.
+Your mission is to design and implement **Particle Accelerator Lab**, a modular scientific simulation environment for exploring particle accelerators, electromagnetic systems, plasma confinement geometries, materials, and conceptual fusion-reactor architectures.
 
 This is a long-term software engineering project.
 
@@ -32,7 +32,7 @@ The software must prioritize scientific validity over visual spectacle.
 
 ## 1.1 Core concept
 
-A.R.K. Research Studio is a modular 3D physics laboratory.
+Particle Accelerator Lab is a modular 3D physics laboratory.
 
 The user should be able to assemble experimental equipment using a library of virtual components, connect those components, configure their materials and operating parameters, and execute physics simulations.
 
@@ -1190,7 +1190,7 @@ Acceptance criteria:
 - Conservation and efficiency limits are respected.
 - Unsupported thermal or nuclear calculations are not fabricated.
 
-## M12 — A.R.K. conceptual reactor workspace
+## M12 — Particle Accelerator Lab conceptual reactor workspace
 
 Create a dedicated environment for evaluating conceptual reactor configurations.
 
@@ -1344,7 +1344,7 @@ Continue through subsequent milestones when the environment and available resour
 
 # 18. PROJECT SUCCESS DEFINITION
 
-The A.R.K. Research Studio will be considered complete as a first major release when a user can:
+The Particle Accelerator Lab will be considered complete as a first major release when a user can:
 
 1. Open the application.
 2. Create a new experiment.
@@ -1399,4 +1399,4 @@ The project must be designed for incremental implementation, with every mileston
 
 Build a scientific laboratory, not a visual imitation of one.
 
-The purpose of A.R.K. Research Studio is to explore what existing physics and engineering can actually achieve through modular experimentation, quantitative analysis, and validated simulation.
+The purpose of Particle Accelerator Lab is to explore what existing physics and engineering can actually achieve through modular experimentation, quantitative analysis, and validated simulation.

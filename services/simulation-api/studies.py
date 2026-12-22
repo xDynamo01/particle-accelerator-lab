@@ -81,7 +81,7 @@ def save(
         "id": identifier,
         "created": stamp,
         "mode": mode,
-        "app_version": "1.5.0",
+        "app_version": "1.5.1",
         "inputs": data.model_dump(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -122,7 +122,7 @@ def read(key: str) -> dict:
 
 def report(record: dict) -> bytes:
     end = record["samples"][-1]
-    lines = [f"# A.R.K. · {record['model']}", "", record["created"], ""]
+    lines = [f"# Particle Accelerator Lab · {record['model']}", "", record["created"], ""]
     if record["mode"] == "composite":
         lines += [
             f"Malha A/B/C · pico {record['peak']:.7g} K · resíduo {record['error']:.5g} J. Vazios exibidos à temperatura ambiente."

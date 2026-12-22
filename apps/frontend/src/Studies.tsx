@@ -756,7 +756,7 @@ type Design = Data & {
 const caution =
   "Calor externo hipotético. Campo no vácuo. Sem previsão de confinamento, ignição ou ganho nuclear.";
 const concept: Spec = {
-  title: "A.R.K. conceitual",
+  title: "Particle Accelerator Lab conceitual",
   blurb: caution,
   fields: [
     ["major", "Raio maior · m", 1.2],
@@ -1631,7 +1631,7 @@ const csda: Spec = {
         </div>
         <div className="limits">
           {r.inputs.particle} · {r.inputs.material} · {r.inputs.source}. Dados
-          informados pelo usuário, sem validação experimental pelo A.R.K. O
+          informados pelo usuário, sem validação experimental pelo Particle Accelerator Lab O
           percurso mássico não representa profundidade projetada. Sem
           extrapolação ou flutuações.
         </div>

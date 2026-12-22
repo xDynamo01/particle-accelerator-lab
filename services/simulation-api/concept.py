@@ -113,7 +113,7 @@ notice = "Calor externo hipotético. Intervalo apenas da entrada térmica, sem i
 
 def summary(r: dict) -> list[str]:
     return [
-        "## A.R.K. conceitual",
+        "## Particle Accelerator Lab conceitual",
         notice,
         "",
         f"Campo mínimo amostrado {r['minimum']:.7g} T · diferença máxima 32/64 segmentos por volta {r['discrepancy']:.6g} T",

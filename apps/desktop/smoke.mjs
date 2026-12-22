@@ -83,6 +83,9 @@ try {
     if (name === "concept")
       await page.screenshot({ path: ".release/concept.png" });
     if (name === "pic") await expect(page.locator("canvas")).toHaveCount(2);
+    if (["composite", "relay"].includes(name)) {
+      await page.screenshot({ path: `.release/${name}151.png` });
+    }
     console.log(name, "OK");
   }
   expect(

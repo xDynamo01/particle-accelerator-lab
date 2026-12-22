@@ -253,7 +253,7 @@ def export(records: dict, fmt: str) -> bytes:
                 csv.write(key + "," + ",".join(map(str, row)) + "\n")
         return csv.getvalue().encode()
     lines = [
-        "# A.R.K. · Relatório de simulação",
+        "# Particle Accelerator Lab · Relatório de simulação",
         "",
         "Partícula de teste clássica em SI. Sem colisões ou plasma coletivo. Campos de bobinas são aproximações por filamentos. Comparar valores finais somente considerando a duração de cada execução.",
         "",

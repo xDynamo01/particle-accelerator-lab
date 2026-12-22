@@ -57,7 +57,7 @@ const modes = {
     "spread",
   ],
   concept: [
-    "A.R.K. conceitual",
+    "Particle Accelerator Lab conceitual",
     "Potência líquida inferior (W) · meia faixa (W). Exclui carga excessiva e campo insuficiente.",
     "current",
     "heat",

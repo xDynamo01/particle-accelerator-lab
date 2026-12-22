@@ -17,12 +17,13 @@ $env:UV_PROJECT_ENVIRONMENT = '.venv-release'
 uv sync --locked --no-dev --group release --python 3.11.14
 if ($LASTEXITCODE) { throw 'uv sync failed' }
 $python = '.venv-release/Scripts/python.exe'
-& $python -m PyInstaller --noconfirm --windowed --onedir --name ARK --specpath .release --paths services/simulation-api --add-data '../apps/frontend/dist:web' --collect-data pint --copy-metadata pint --hidden-import sqlalchemy.dialects.sqlite --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on apps/desktop/launcher.py
+& $python -m PyInstaller --noconfirm --windowed --onedir --name ARK --specpath .release --paths services/simulation-api --add-data '../apps/frontend/dist:web' --collect-all webview --collect-data pint --copy-metadata pint --hidden-import sqlalchemy.dialects.sqlite --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.h11_impl --hidden-import uvicorn.lifespan.on apps/desktop/launcher.py
 if ($LASTEXITCODE) { throw 'Freezing failed' }
+Move-Item -LiteralPath dist/ARK/ARK.exe -Destination 'dist/ARK/Particle Accelerator Lab.exe' -Force
 if ($SigningThumbprint) {
-    & $signTool sign /sha1 $SigningThumbprint /fd SHA256 /tr $TimestampServer.AbsoluteUri /td SHA256 dist/ARK/ARK.exe
+    & $signTool sign /sha1 $SigningThumbprint /fd SHA256 /tr $TimestampServer.AbsoluteUri /td SHA256 'dist/ARK/Particle Accelerator Lab.exe'
     if ($LASTEXITCODE) { throw 'Falha ao assinar.' }
-    & $signTool verify /pa /all /v dist/ARK/ARK.exe
+    & $signTool verify /pa /all /v 'dist/ARK/Particle Accelerator Lab.exe'
     if ($LASTEXITCODE) { throw 'Assinatura inválida.' }
 }
 & $python apps/desktop/package_zip.py
